@@ -197,7 +197,7 @@ bool InputEventMonitor::checkDeviceCapabilities(const std::string &device, const
     bool ret = false;
 
     int status = ::open(device.c_str(), O_RDONLY);
-    CheckAndLogError(status < 0, status, "open device %s fail: %d", device.c_str(), status);
+    CheckAndLogError(status < 0, false, "open device %s fail: %d", device.c_str(), status);
     const int fd = status;
 
     // To store event type bitmap
@@ -209,11 +209,11 @@ bool InputEventMonitor::checkDeviceCapabilities(const std::string &device, const
     memset(codeBits, 0, sizeof(codeBits));
 
     status = ioctl(fd, EVIOCGBIT(0, EV_MAX), typeBits);
-    CheckAndClean(status < 0, status, ::close(fd), "%s query event types fail: %d", device.c_str(), status);
+    CheckAndClean(status < 0, false, ::close(fd), "%s query event types fail: %d", device.c_str(), status);
 
     if ((typeBits[eventType / U32_BITS] & (1U << (eventType % U32_BITS))) != 0U) {
         status = ioctl(fd, EVIOCGBIT(eventType, KEY_MAX), codeBits);
-        CheckAndClean(status < 0, status, ::close(fd), "%s query key event codes fail: %d", device.c_str(), status);
+        CheckAndClean(status < 0, false, ::close(fd), "%s query key event codes fail: %d", device.c_str(), status);
 
         if ((codeBits[eventCode / U32_BITS] & (1U << (eventCode % U32_BITS))) != 0U) {
             ret = true;
