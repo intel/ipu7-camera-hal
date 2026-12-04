@@ -78,6 +78,11 @@ void AiqEngine::reset() {
     AutoMutex l(mEngineLock);
     mFirstAiqRunning = true;
     mAiqResultStorage->resetAiqStatistics();
+#ifdef LINUX_PRIVACY_MODE
+    // Start each streaming period with clean AE/AWB history and no stale results.
+    mAiqCore->init();
+    mAiqResultStorage->resetAiqResults();
+#endif
     mSensorManager->reset();
     mLensManager->reset();
 }
@@ -295,9 +300,6 @@ AiqEngine::AiqState AiqEngine::prepareInputParam(AiqStatistics* aiqStats, AiqRes
 
     // Update sensor info for the first-run of AIQ
     if (mFirstAiqRunning) {
-        // CRL_MODULE_S
-        mSensorManager->setFrameRate(aiqParams.fps);
-        // CRL_MODULE_E
         // set sensor info if needed
         ia_aiq_exposure_sensor_descriptor sensorDescriptor = {};
         ia_aiq_frame_params frameParams = {};

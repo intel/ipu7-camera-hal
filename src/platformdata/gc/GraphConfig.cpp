@@ -19,6 +19,9 @@
 #include "src/platformdata/gc/GraphConfig.h"
 
 #include <cmath>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include "PlatformData.h"
 #include "iutils/CameraLog.h"
@@ -440,7 +443,7 @@ void GraphConfig::createPostStages(const vector<HalStream*>& outStreams,
         if (ipuStream->format() == V4L2_PIX_FMT_JPEG) {
             post.inputStream.mFormat = V4L2_PIX_FMT_NV12;
         }
-        mPostStageInfos[ipuStream->streamId()] = post;
+        mPostStageInfos[ipuStream->streamId()] = std::move(post);
     }
 
     if (inStream) {
@@ -613,12 +616,26 @@ int32_t GraphConfig::loadPipeConfig(const string& fileName) {
 
 int32_t GraphConfig::loadStaticGraphConfig(const std::string& name) {
     const char* fileName = name.c_str();
-    struct stat statBuf;
-    int32_t ret = stat(fileName, &statBuf);
-    CheckAndLogError(ret != OK, ret, "Failed to query the size of file: %s!", fileName);
 
-    FILE* file = fopen(fileName, "rb");
-    CheckAndLogError(!file, NAME_NOT_FOUND, "%s, Failed to open file: %s", __func__, fileName);
+    const int fd = open(fileName, O_RDONLY | O_CLOEXEC);
+    CheckAndLogError(fd < 0, NAME_NOT_FOUND, "%s, Failed to open file: %s", __func__, fileName);
+
+    struct stat statBuf;
+    const int ret = fstat(fd, &statBuf);
+    if ((ret != 0) || (S_ISREG(statBuf.st_mode) == 0)) {
+        close(fd);
+        if (ret != 0) {
+            CheckAndLogError(true, ret, "%s, Failed to get file stats for: %s", __func__, fileName);
+        } else {
+            CheckAndLogError(true, BAD_VALUE, "%s, Invalid file type (directory, link, or device): %s", __func__, fileName);
+        }
+    }
+
+    FILE* file = fdopen(fd, "rb");
+    if (file == nullptr) {
+        close(fd);
+        CheckAndLogError(true, NAME_NOT_FOUND, "%s, Failed to create file stream for: %s", __func__, fileName);
+    }
 
     StaticReaderBinaryData binData;
     binData.size = static_cast<uint32_t>(statBuf.st_size);
@@ -629,7 +646,7 @@ int32_t GraphConfig::loadStaticGraphConfig(const std::string& name) {
         return NO_MEMORY;
     }
 
-    size_t len = fread(binData.data, 1, binData.size, file);
+    const size_t len = fread(binData.data, 1, binData.size, file);
     (void)fclose(file);
     if (len != binData.size) {
         LOGE("%s, read data %zu from file %s, should be %u", __func__, len, fileName, binData.size);
@@ -689,6 +706,9 @@ void GraphConfig::getStaticGraphConfigData(const std::map<VirtualSink, const Hal
 }
 
 void GraphConfig::saveOuterNode(const GraphLink* link, StaticGraphInfo* graph) {
+    if (!link || !graph) {
+        return;
+    }
     // Save nodes, except ISYS
     if ((!link->isActive) || (link->destNode == nullptr) ||
         (link->destNode->type == NodeTypes::Isys)) {
@@ -726,12 +746,11 @@ void GraphConfig::saveOuterNode(const GraphLink* link, StaticGraphInfo* graph) {
 
 void GraphConfig::saveLink(int32_t streamId, const GraphLink* link,
                            std::map<HwSink, const HalStream*>* streams, StaticGraphInfo* graph) {
-    if (!link->isActive) {
+    if (!link || !graph || !link->isActive) {
         return;
     }
     // Ignore link: src="-1:Sensor:0" dest="2:Isys:0" type="Source2Node"
-    if ((link->type == LinkType::Source2Node) &&
-        (link->destNode != nullptr && link->destNode->type == NodeTypes::Isys)) {
+    if ((link->type == LinkType::Source2Node) && (link->destNode && link->destNode->type == NodeTypes::Isys)) {
         return;
     }
 
@@ -741,8 +760,7 @@ void GraphConfig::saveLink(int32_t streamId, const GraphLink* link,
         // src="-1:LscBuffer:0" dest="0:LbffBayer:4" type="Source2Node"
         ipuLink.isEdge = true;
         hasNecessaryNode = link->destNode;
-    } else if ((link->type == LinkType::Node2Node) &&
-               (link->srcNode != nullptr && link->srcNode->type == NodeTypes::Isys)) {
+    } else if ((link->type == LinkType::Node2Node) && (link->srcNode && link->srcNode->type == NodeTypes::Isys)) {
         // src="2:Isys:1" dest="0:LbffBayer:3" type="Node2Node"
         ipuLink.isEdge = true;
         hasNecessaryNode = link->destNode;
@@ -752,12 +770,14 @@ void GraphConfig::saveLink(int32_t streamId, const GraphLink* link,
         ipuLink.isEdge = true;
         hasNecessaryNode = link->srcNode;
         // Find output stream
-        for (auto& s : *streams) {
-            if (((link->dest == GraphElementType::ImageMp) && (s.first == HwSink::ImageMpSink)) ||
-                ((link->dest == GraphElementType::ImageDp) && (s.first == HwSink::ImageDpSink))) {
-                ipuLink.stream = s.second;
-                streams->erase(s.first);
-                break;
+        if (streams) {
+            for (auto& s : *streams) {
+                if (((link->dest == GraphElementType::ImageMp) && (s.first == HwSink::ImageMpSink)) ||
+                    ((link->dest == GraphElementType::ImageDp) && (s.first == HwSink::ImageDpSink))) {
+                    ipuLink.stream = s.second;
+                    streams->erase(s.first);
+                    break;
+                }
             }
         }
     }
@@ -816,6 +836,7 @@ status_t GraphConfig::fillConnectionFormat(const IpuGraphLink& ipuLink, const Ou
     int32_t bpp = useDest ? kernel->bpp_info.input_bpp : kernel->bpp_info.output_bpp;
     // Handle ISYS input to LBFF: use ISysRawFormat from sensor configuration
     // instead of hardcoded SGRBG10 to support different Bayer patterns (GBRG, SRGGB, etc.)
+    bool usedSensorRawFormat = false;
     if (ipuLink.isEdge && useDest &&
         node->resourceId == NODE_RESOURCE_ID_LBFF &&
         (terminal == LBFF_TERMINAL_CONNECT_MAIN_DATA_INPUT ||
@@ -823,13 +844,17 @@ status_t GraphConfig::fillConnectionFormat(const IpuGraphLink& ipuLink, const Ou
          terminal == LBFF_TERMINAL_CONNECT_DOL_LONG ||
 #endif
          terminal == LBFF_TERMINAL_CONNECT_LSC_INPUT)) {
-
-        int isysRawFormat = PlatformData::getISysRawFormat(mCameraId);
-        fmtSettings->fourcc = CameraUtils::getFourccFormat(isysRawFormat);
-        fmtSettings->format = isysRawFormat;
-        LOG1("%s: Using ISysRawFormat for LBFF MAIN_INPUT: %s (0x%x)", __func__,
-             CameraUtils::pixelCode2String(isysRawFormat), isysRawFormat);
-    } else {
+        const int isysRawFormat = PlatformData::getISysRawFormat(mCameraId);
+        const int fourcc = (isysRawFormat > 0) ? CameraUtils::getFourccFormat(isysRawFormat) : 0;
+        if (fourcc != 0) {
+            fmtSettings->fourcc = fourcc;
+            fmtSettings->format = isysRawFormat;
+            usedSensorRawFormat = true;
+            LOG1("%s: Using ISysRawFormat for LBFF MAIN_INPUT: %s (0x%x)", __func__,
+                 CameraUtils::pixelCode2String(isysRawFormat), isysRawFormat);
+        }
+    }
+    if (!usedSensorRawFormat) {
         fmtSettings->fourcc = GraphUtils::getFourccFmt(node->resourceId, terminal, bpp);
         fmtSettings->format = CameraUtils::getV4L2Format(fmtSettings->fourcc);
     }
@@ -1043,10 +1068,13 @@ status_t GraphConfig::pipelineGetConnections(int32_t streamId,
         if (!conn.portFormatSettings.enabled) {
             continue;
         }
-        checkAndUpdatePostConnection(streamId, &conn, &postVector, mGPUStageInfos);
+        if (conn.stream != nullptr) {
+            checkAndUpdatePostConnection(streamId, &conn, &postVector, mGPUStageInfos);
+        }
         IGraphType::PipelineConnection* connPtr =
             postVector.size() > 0 ? &(postVector[postVector.size() - 1]) : &conn;
-        checkAndUpdatePostConnection(streamId, connPtr, &postVector, mPostStageInfos);
+        if (connPtr->stream)
+            checkAndUpdatePostConnection(streamId, connPtr, &postVector, mPostStageInfos);
     }
     confVector->insert(confVector->end(), postVector.begin(), postVector.end());
     LOG3("%s dump for stream %d ++", __func__, streamId);
@@ -1059,10 +1087,10 @@ void GraphConfig::checkAndUpdatePostConnection(int32_t streamId,
                                                IGraphType::PipelineConnection* conn,
                                                vector<IGraphType::PipelineConnection>* postVector,
                                                std::map<int32_t, PostStageInfo>& postStageInfos) {
-    if (!conn || !conn->stream || !postVector) {
+
+    if (conn->stream == nullptr) {
         return;
     }
-
     int32_t useStreamId = conn->stream->streamId();
 
     if (postStageInfos.find(useStreamId) == postStageInfos.end()) {

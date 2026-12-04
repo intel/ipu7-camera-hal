@@ -194,6 +194,7 @@ StaticGraphStatus GraphResolutionConfigurator::updateStaticGraphConfig(const Reg
 {
     if (_staticGraph == nullptr)
     {
+        SG_LOG_ERROR("Static graph is null");
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -232,6 +233,7 @@ StaticGraphStatus GraphResolutionConfigurator::updateStaticGraphConfig(const Reg
             ZoomKeyResolutions* zoomKeyResolutions = nullptr;
             if (_staticGraph->getZoomKeyResolutions(&zoomKeyResolutions) != StaticGraphStatus::SG_OK)
             {
+                SG_LOG_ERROR("Failed to get zoom key resolutions");
                 return StaticGraphStatus::SG_ERROR;
             }
 
@@ -250,6 +252,7 @@ StaticGraphStatus GraphResolutionConfigurator::updateStaticGraphConfig(const Reg
             // Copy the original kernels configuration a _kernels
             if (_staticGraph->updateConfiguration(keyResIndex) != StaticGraphStatus::SG_OK)
             {
+                SG_LOG_ERROR("Failed to update configuration for key resolution index %u", keyResIndex);
                 return StaticGraphStatus::SG_ERROR;
             }
         }
@@ -257,6 +260,7 @@ StaticGraphStatus GraphResolutionConfigurator::updateStaticGraphConfig(const Reg
         {
             if (_staticGraph->updateConfiguration() != StaticGraphStatus::SG_OK)
             {
+                SG_LOG_ERROR("Failed to update configuration");
                 return StaticGraphStatus::SG_ERROR;
             }
         }
@@ -269,6 +273,7 @@ StaticGraphStatus GraphResolutionConfigurator::updateStaticGraphConfig(const Reg
             ZoomKeyResolutions* zoomKeyResolutions = nullptr;
             if (_staticGraph->getZoomKeyResolutions(&zoomKeyResolutions) != StaticGraphStatus::SG_OK)
             {
+                SG_LOG_ERROR("Failed to get zoom key resolutions");
                 return StaticGraphStatus::SG_ERROR;
             }
 
@@ -299,7 +304,6 @@ StaticGraphStatus GraphResolutionConfigurator::updateStaticGraphConfig(const Reg
 }
 
 #endif // if SUPPORT_KEY_RESOLUTIONS == 1
-
 // This function translates ROI from factors (as given by user) to sensor resolution (as required by resolution Configurator)
 // There are 2 modes of work -
 // if userRoi.fromInput is true it means zoomFactor panFactor and tiltFactor are relative to sensor FOV
@@ -308,6 +312,7 @@ StaticGraphStatus GraphResolutionConfigurator::getSensorRoi(const RegionOfIntere
 {
     if (_staticGraph == nullptr)
     {
+        SG_LOG_ERROR("Static graph is null");
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -318,6 +323,7 @@ StaticGraphStatus GraphResolutionConfigurator::getSensorRoi(const RegionOfIntere
             auto cropRunKernel = getRunKernel(_cropperRunKernelCoord);
             if (cropRunKernel == nullptr || cropRunKernel->resolution_info == nullptr)
             {
+                SG_LOG_ERROR("Cropper run kernel or its resolution info is missing");
                 return StaticGraphStatus::SG_ERROR;
             }
             sensorRoi.width = cropRunKernel->resolution_info->output_width;
@@ -331,12 +337,15 @@ StaticGraphStatus GraphResolutionConfigurator::getSensorRoi(const RegionOfIntere
         }
         else
         {
+            SG_LOG_ERROR("ROI relative to input is supported only without zoom and pan (zoom %f pan %f)",
+                userRoi.zoomFactor, userRoi.panFactor);
             return StaticGraphStatus::SG_ERROR;
         }
     }
     auto outputRunKernel = getRunKernel(_outputRunKernelCoord);
     if (outputRunKernel == nullptr || outputRunKernel->resolution_history == nullptr)
     {
+        SG_LOG_ERROR("Output run kernel or its resolution history is missing");
         return StaticGraphStatus::SG_ERROR;
     }
     // Calculate ROI on output, using original output since user ROI is relative to full output ROI (not after some zoom was performed)
@@ -381,6 +390,8 @@ StaticGraphStatus GraphResolutionConfigurator::updateRunKernelOfScalers(bool fro
     auto cropperRunKernel = getRunKernel(_cropperRunKernelCoord);
     if (downscalerRunKernel == nullptr || upscalerRunKernel == nullptr || cropperRunKernel == nullptr)
     {
+        SG_LOG_ERROR("Scaler run kernels are missing (downscaler %p upscaler %p cropper %p)",
+            static_cast<void*>(downscalerRunKernel), static_cast<void*>(upscalerRunKernel), static_cast<void*>(cropperRunKernel));
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -396,6 +407,7 @@ StaticGraphStatus GraphResolutionConfigurator::updateRunKernelOfScalers(bool fro
             StaticGraphRunKernel* runKernelPtr = getRunKernel(runKernelForUpdate);
             if (runKernelPtr == nullptr)
             {
+                SG_LOG_ERROR("Run kernel for resolution history update is missing");
                 ret = StaticGraphStatus::SG_ERROR;
                 continue;
             }
@@ -491,6 +503,7 @@ StaticGraphStatus GraphResolutionConfigurator::updateRunKernelOfScalers(bool fro
             StaticGraphRunKernel* runKernelPtr = getRunKernel(runKernelForUpdate);
             if (runKernelPtr == nullptr)
             {
+                SG_LOG_ERROR("Run kernel for resolution history update is missing");
                 ret = StaticGraphStatus::SG_ERROR;
                 continue;
             }
@@ -511,6 +524,7 @@ StaticGraphStatus GraphResolutionConfigurator::updateRunKernelDownScaler(StaticG
 {
     if (runKernel == nullptr || runKernel->resolution_info == nullptr || originalScalerCrop == nullptr)
     {
+        SG_LOG_ERROR("Downscaler run kernel, its resolution info or original crop is missing");
         return StaticGraphStatus::SG_ERROR;
     }
     //
@@ -590,6 +604,8 @@ StaticGraphStatus GraphResolutionConfigurator::adjustDownscalerCrop(StaticGraphK
         if (scalerResInfo->input_crop.left + scalerResInfo->input_crop.right <= extraPixels)
         {
             // Cannot reach this resolution
+            SG_LOG_ERROR("Downscaler cannot reach output width %d: crop left %d right %d, need %d more pixels",
+                scalerResInfo->output_width, scalerResInfo->input_crop.left, scalerResInfo->input_crop.right, extraPixels);
             return StaticGraphStatus::SG_ERROR;
         }
 
@@ -627,6 +643,8 @@ StaticGraphStatus GraphResolutionConfigurator::adjustDownscalerCrop(StaticGraphK
         if (scalerResInfo->input_crop.top + scalerResInfo->input_crop.bottom <= extraPixels)
         {
             // Cannot reach this resolution
+            SG_LOG_ERROR("Downscaler cannot reach output height %d: crop top %d bottom %d, need %d more pixels",
+                scalerResInfo->output_height, scalerResInfo->input_crop.top, scalerResInfo->input_crop.bottom, extraPixels);
             return StaticGraphStatus::SG_ERROR;
         }
 
@@ -858,6 +876,7 @@ StaticGraphStatus GraphResolutionConfigurator::updateRunKernelResolutionHistory(
 {
     if (runKernel == NULL || prevRunKernel == NULL)
     {
+        SG_LOG_ERROR("Run kernel or previous run kernel is missing");
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -928,6 +947,7 @@ StaticGraphStatus GraphResolutionConfigurator::findRunKernel(uint32_t kernelUuid
     StaticGraphStatus status = _staticGraph->getGraphTopology(&graphTopology);
 
     if (status != StaticGraphStatus::SG_OK) {
+        SG_LOG_ERROR("Failed to get graph topology");
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -980,6 +1000,7 @@ StaticGraphStatus GraphResolutionConfigurator::initOutputRunKernelCoord(RunKerne
         status = _staticGraph->getVirtualSinkConnection(virtualSink, &hwSink);
 
         if (status != StaticGraphStatus::SG_OK) {
+            SG_LOG_ERROR("Failed to get connection of virtual sink %d", static_cast<int>(virtualSink));
             return StaticGraphStatus::SG_ERROR;
         }
 
@@ -992,12 +1013,18 @@ StaticGraphStatus GraphResolutionConfigurator::initOutputRunKernelCoord(RunKerne
 
     if (hwSink == HwSink::Disconnected)
     {
+        SG_LOG_ERROR("No preview, video or stills sink is connected");
         return StaticGraphStatus::SG_ERROR;
     }
 
     // Find output device
     auto kernelUuid = GraphResolutionConfiguratorHelper::getRunKernelUuidOfOutput(hwSink, graphId, links, graphTopology->numOfLinks);
-    return findRunKernel(kernelUuid, coord);
+    if (findRunKernel(kernelUuid, coord) != StaticGraphStatus::SG_OK)
+    {
+        SG_LOG_ERROR("Output run kernel %u was not found", kernelUuid);
+        return StaticGraphStatus::SG_ERROR;
+    }
+    return StaticGraphStatus::SG_OK;
 }
 
 StaticGraphStatus GraphResolutionConfigurator::initKernelCoordsForUpdate()
@@ -1022,6 +1049,7 @@ StaticGraphStatus GraphResolutionConfigurator::getInputRoiForOutput(const Resolu
 {
      if (_staticGraph == nullptr)
      {
+         SG_LOG_ERROR("Static graph is null");
          return StaticGraphStatus::SG_ERROR;
      }
 
@@ -1037,11 +1065,13 @@ StaticGraphStatus GraphResolutionConfigurator::getInputRoiForOutput(const Resolu
      RunKernelCoords coord;
      if (findRunKernel(kernelUuid, coord) != StaticGraphStatus::SG_OK)
      {
+         SG_LOG_ERROR("Output run kernel %u of HW sink %d was not found", kernelUuid, static_cast<int>(hwSink));
          return StaticGraphStatus::SG_ERROR;
      }
 
      auto outputRunKernel = getRunKernel(coord);
      if (outputRunKernel == nullptr) {
+         SG_LOG_ERROR("Output run kernel %u is missing", kernelUuid);
          return StaticGraphStatus::SG_ERROR;
      }
      // We want to calculate the scaling ratio without taking any cropping into consideration
@@ -1082,6 +1112,8 @@ StaticGraphStatus GraphResolutionConfigurator::getInputRoiForOutput(const Resolu
         (outputCropHist.right < _sensorHorizontalCropRight) ||
         (outputCropHist.top < _sensorVerticalCropTop) ||
         (outputCropHist.bottom < _sensorVerticalCropBottom)) {
+         SG_LOG_ERROR("Output crop history (l %d r %d t %d b %d) is smaller than the sensor crop",
+             outputCropHist.left, outputCropHist.right, outputCropHist.top, outputCropHist.bottom);
          return StaticGraphStatus::SG_ERROR;
      }
 
@@ -1096,7 +1128,7 @@ StaticGraphStatus GraphResolutionConfigurator::getInputRoiForOutput(const Resolu
     return StaticGraphStatus::SG_OK;
 }
 
-StaticGraphStatus GraphResolutionConfigurator::getStatsRoiFromSensorRoi(const SensorRoi& sensorRoi, ResolutionRoi& statsRoi)
+StaticGraphStatus GraphResolutionConfigurator::getStatsRoiFromInputRoi(const SensorRoi& inputRoi, ResolutionRoi& statsRoi, uint32_t& statsWidth, uint32_t& statsHeight)
 {
     int32_t graphId;
     _staticGraph->getGraphId(&graphId);
@@ -1111,11 +1143,13 @@ StaticGraphStatus GraphResolutionConfigurator::getStatsRoiFromSensorRoi(const Se
 
     if (findRunKernel(kernelUuid, coord) != StaticGraphStatus::SG_OK)
     {
+        SG_LOG_ERROR("AE output run kernel %u was not found", kernelUuid);
         return StaticGraphStatus::SG_ERROR;
     }
 
     auto aeRunKernel = getRunKernel(coord);
     if (aeRunKernel == nullptr) {
+        SG_LOG_ERROR("AE output run kernel %u is missing", kernelUuid);
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -1123,18 +1157,113 @@ StaticGraphStatus GraphResolutionConfigurator::getStatsRoiFromSensorRoi(const Se
 
     // Compute stat ROI relative to sensor roi
 
+    SensorRoi pixelArrayRoi = inputRoi;
+    undoSensorCropandScale(pixelArrayRoi);
+
+    statsWidth = aeRunKernel->resolution_history->output_width;
+    statsHeight = aeRunKernel->resolution_history->output_height;
+
     double widthIn2OutScale = static_cast<double>(aeRunKernel->resolution_history->output_width) /
         (aeRunKernel->resolution_history->input_width - aeCropHist.left - aeCropHist.right);
 
     double heightIn2OutScale = static_cast<double>(aeRunKernel->resolution_history->output_height) /
         (aeRunKernel->resolution_history->input_height - aeCropHist.top - aeCropHist.bottom);
 
-    statsRoi.width = GRA_ROUND_UP(static_cast<uint32_t>(sensorRoi.width * widthIn2OutScale), 2);
-    statsRoi.height = GRA_ROUND_UP(static_cast<uint32_t>(sensorRoi.height * heightIn2OutScale), 2);
-    statsRoi.left = GRA_ROUND_UP(static_cast<uint32_t>((sensorRoi.cropLeft * widthIn2OutScale) + aeCropHist.left), 2);
-    statsRoi.right = GRA_ROUND_UP(static_cast<uint32_t>((sensorRoi.cropRight * widthIn2OutScale) + aeCropHist.right), 2);
-    statsRoi.top = GRA_ROUND_UP(static_cast<uint32_t>((sensorRoi.cropTop * heightIn2OutScale) + aeCropHist.top), 2);
-    statsRoi.bottom = GRA_ROUND_UP(static_cast<uint32_t>((sensorRoi.cropBottom * heightIn2OutScale) + aeCropHist.bottom), 2);
+    statsRoi.width = GRA_ROUND_UP(static_cast<uint32_t>(pixelArrayRoi.width * widthIn2OutScale), 2);
+    statsRoi.height = GRA_ROUND_UP(static_cast<uint32_t>(pixelArrayRoi.height * heightIn2OutScale), 2);
+    statsRoi.left = GRA_ROUND_UP(static_cast<uint32_t>(std::max(0.0, (static_cast<double>(pixelArrayRoi.cropLeft) - aeCropHist.left) * widthIn2OutScale)), 2);
+    statsRoi.right = GRA_ROUND_UP(static_cast<uint32_t>(std::max(0.0, (static_cast<double>(pixelArrayRoi.cropRight) - aeCropHist.right) * widthIn2OutScale)), 2);
+    statsRoi.top = GRA_ROUND_UP(static_cast<uint32_t>(std::max(0.0, (static_cast<double>(pixelArrayRoi.cropTop) - aeCropHist.top) * heightIn2OutScale)), 2);
+    statsRoi.bottom = GRA_ROUND_UP(static_cast<uint32_t>(std::max(0.0, (static_cast<double>(pixelArrayRoi.cropBottom) - aeCropHist.bottom) * heightIn2OutScale)), 2);
+
+    return StaticGraphStatus::SG_OK;
+}
+
+StaticGraphStatus GraphResolutionConfigurator::getOutputRoiFromInputRoi(const SensorRoi& inputRoi, const HwSink hwSink, ResolutionRoi& outputRoi, uint32_t& outputWidth, uint32_t& outputHeight)
+{
+    if (getOutputResolution(hwSink, outputWidth, outputHeight) != StaticGraphStatus::SG_OK)
+    {
+        return StaticGraphStatus::SG_ERROR;
+    }
+
+    ResolutionRoi fullOutputRoi = { outputWidth, outputHeight, 0, 0, 0, 0 };
+    SensorRoi fullOutputInputRoi;
+    if (getInputRoiForOutput(fullOutputRoi, hwSink, fullOutputInputRoi) != StaticGraphStatus::SG_OK ||
+        fullOutputInputRoi.width == 0 || fullOutputInputRoi.height == 0)
+    {
+        return StaticGraphStatus::SG_ERROR;
+    }
+
+    double widthIn2OutScale = static_cast<double>(outputWidth) / fullOutputInputRoi.width;
+    double heightIn2OutScale = static_cast<double>(outputHeight) / fullOutputInputRoi.height;
+
+    auto clampToFrame = [](double value, uint32_t frameSize) { return std::min(std::max(0.0, value), static_cast<double>(frameSize)); };
+    double left = clampToFrame((static_cast<double>(inputRoi.cropLeft) - fullOutputInputRoi.cropLeft) * widthIn2OutScale, outputWidth);
+    double top = clampToFrame((static_cast<double>(inputRoi.cropTop) - fullOutputInputRoi.cropTop) * heightIn2OutScale, outputHeight);
+    double right = clampToFrame((static_cast<double>(inputRoi.cropLeft) + inputRoi.width - fullOutputInputRoi.cropLeft) * widthIn2OutScale, outputWidth);
+    double bottom = clampToFrame((static_cast<double>(inputRoi.cropTop) + inputRoi.height - fullOutputInputRoi.cropTop) * heightIn2OutScale, outputHeight);
+
+    outputRoi.left = static_cast<uint32_t>(left);
+    outputRoi.top = static_cast<uint32_t>(top);
+    outputRoi.width = static_cast<uint32_t>(right) - outputRoi.left;
+    outputRoi.height = static_cast<uint32_t>(bottom) - outputRoi.top;
+    outputRoi.right = outputWidth - (outputRoi.left + outputRoi.width);
+    outputRoi.bottom = outputHeight - (outputRoi.top + outputRoi.height);
+
+    return StaticGraphStatus::SG_OK;
+}
+
+StaticGraphStatus GraphResolutionConfigurator::getOutputResolution(const HwSink hwSink, uint32_t& outputWidth, uint32_t& outputHeight)
+{
+    if (_staticGraph == nullptr)
+    {
+        return StaticGraphStatus::SG_ERROR;
+    }
+
+    int32_t graphId;
+    _staticGraph->getGraphId(&graphId);
+
+    GraphTopology* graphTopology = nullptr;
+    _staticGraph->getGraphTopology(&graphTopology);
+
+    GraphLink** links = graphTopology->links;
+
+    auto kernelUuid = GraphResolutionConfiguratorHelper::getRunKernelUuidOfOutput(hwSink, graphId, links, graphTopology->numOfLinks);
+    RunKernelCoords coord;
+    if (findRunKernel(kernelUuid, coord) != StaticGraphStatus::SG_OK)
+    {
+        return StaticGraphStatus::SG_ERROR;
+    }
+
+    return getRunKernelOutputResolution(getRunKernel(coord), outputWidth, outputHeight);
+}
+
+StaticGraphStatus GraphResolutionConfigurator::getRunKernelOutputResolution(const StaticGraphRunKernel* runKernel, uint32_t& outputWidth, uint32_t& outputHeight)
+{
+    if (runKernel == nullptr || runKernel->enable == 0)
+    {
+        return StaticGraphStatus::SG_ERROR;
+    }
+
+    if (runKernel->resolution_info != nullptr)
+    {
+        outputWidth = runKernel->resolution_info->output_width;
+        outputHeight = runKernel->resolution_info->output_height;
+    }
+    else if (runKernel->resolution_history != nullptr)
+    {
+        outputWidth = runKernel->resolution_history->output_width;
+        outputHeight = runKernel->resolution_history->output_height;
+    }
+    else
+    {
+        return StaticGraphStatus::SG_ERROR;
+    }
+
+    if (outputWidth == 0 || outputHeight == 0)
+    {
+        return StaticGraphStatus::SG_ERROR;
+    }
 
     return StaticGraphStatus::SG_OK;
 }
@@ -1194,6 +1323,7 @@ Gen2GraphResolutionConfigurator::Gen2GraphResolutionConfigurator(IStaticGraphCon
         initKernelsForUpdate() != StaticGraphStatus::SG_OK ||
         _node == nullptr)
     {
+        SG_LOG_ERROR("Failed to find the scaler, cropper or output run kernels of this graph");
         _staticGraph = nullptr;
         return;
     }
@@ -1214,6 +1344,7 @@ Gen2GraphResolutionConfigurator::Gen2GraphResolutionConfigurator(IStaticGraphCon
     _staticGraph->getSensorMode(&sensorMode);
     if (sensorMode == nullptr)
     {
+        SG_LOG_ERROR("Sensor mode is missing");
         _staticGraph = nullptr;
         return;
     }
@@ -1318,6 +1449,7 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::initRunKernel(uint32_t kernel
     StaticGraphStatus status = _staticGraph->getGraphTopology(&graphTopology);
 
     if (status != StaticGraphStatus::SG_OK) {
+        SG_LOG_ERROR("Failed to get graph topology");
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -1350,6 +1482,7 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::initRunKernelOfOutput(uint32_
     StaticGraphStatus status = _staticGraph->getGraphTopology(&graphTopology);
 
     if (status != StaticGraphStatus::SG_OK) {
+        SG_LOG_ERROR("Failed to get graph topology");
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -1488,6 +1621,7 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::initOutputRunKernel()
         status = _staticGraph->getVirtualSinkConnection(virtualSink, &hwSink);
 
         if (status != StaticGraphStatus::SG_OK) {
+            SG_LOG_ERROR("Failed to get connection of virtual sink %d", static_cast<int>(virtualSink));
             return StaticGraphStatus::SG_ERROR;
         }
 
@@ -1500,12 +1634,18 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::initOutputRunKernel()
 
     if (hwSink == HwSink::Disconnected)
     {
+        SG_LOG_ERROR("No preview, video or stills sink is connected");
         return StaticGraphStatus::SG_ERROR;
     }
 
     // Find output device
     auto kernelUuid = GraphResolutionConfiguratorHelper::getRunKernelUuidOfOutput(hwSink, graphId, links, graphTopology->numOfLinks);
-    return initRunKernelOfOutput(kernelUuid, _outputRunKernel);
+    if (initRunKernelOfOutput(kernelUuid, _outputRunKernel) != StaticGraphStatus::SG_OK)
+    {
+        SG_LOG_ERROR("Output run kernel %u of HW sink %d was not found on an active link", kernelUuid, static_cast<int>(hwSink));
+        return StaticGraphStatus::SG_ERROR;
+    }
+    return StaticGraphStatus::SG_OK;
 }
 
 StaticGraphStatus Gen2GraphResolutionConfigurator::initKernelsForUpdate()
@@ -1568,13 +1708,15 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::initIsFragments()
 
     if (_downscalerRunKernel == nullptr)
     {
+        SG_LOG_ERROR("Downscaler run kernel is missing");
         return StaticGraphStatus::SG_ERROR;
     }
 
 #ifdef STATIC_GRAPH_USE_IA_LEGACY_TYPES
     if (_downscalerRunKernel->system_api.size != ((GRA_ROUND_UP(sizeof(SystemApiRecordHeader), 4)) + (sizeof(StaticGraphKernelSystemApiB2iDs))))
     {
-        // TODO log error
+        SG_LOG_ERROR("Downscaler %u system API size %u does not match b2i_ds system API",
+            _downscalerRunKernel->kernel_uuid, static_cast<uint32_t>(_downscalerRunKernel->system_api.size));
         return StaticGraphStatus::SG_ERROR;
     }
 #endif
@@ -1582,7 +1724,8 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::initIsFragments()
     auto systemApiHeader = static_cast<SystemApiRecordHeader*>(_downscalerRunKernel->system_api.data);
     if (systemApiHeader->systemApiUuid != GraphResolutionConfiguratorHelper::getRunKernelDownscalerSystemApiUuid())
     {
-        // TODO log error
+        SG_LOG_ERROR("Downscaler %u system API uuid %u is not the b2i_ds system API",
+            _downscalerRunKernel->kernel_uuid, static_cast<uint32_t>(systemApiHeader->systemApiUuid));
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -1603,6 +1746,7 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::updateStaticGraphConfig(const
 {
     if (_staticGraph == nullptr)
     {
+        SG_LOG_ERROR("Static graph is null (configurator failed to initialize)");
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -1638,6 +1782,8 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::updateStaticGraphConfig(const
         return StaticGraphStatus::SG_OK;
     }
 
+    SG_LOG_ERROR("A stripe is below the minimum output width and no legal ROI was found near zoom %f pan %f tilt %f%s",
+        userRoi.zoomFactor, userRoi.panFactor, userRoi.tiltFactor, isCenteredZoom ? " (centered)" : "");
     return status;
 }
 
@@ -1656,6 +1802,8 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::applyUserRoi(const RegionOfIn
         }
         else
         {
+            SG_LOG_ERROR("ROI relative to input is supported only without zoom and pan (zoom %f pan %f)",
+                userRoi.zoomFactor, userRoi.panFactor);
             return StaticGraphStatus::SG_ERROR;
         }
     }
@@ -1782,7 +1930,7 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::findNearestLegalRoi(const Reg
 
         nearestCandidate = originalUserRoi;
         nearestCandidate.panFactor = legalPan;
-        distance = fabs(legalPan - originalUserRoi.panFactor);
+        distance = std::abs(legalPan - originalUserRoi.panFactor);
         return true;
     };
 
@@ -1815,12 +1963,14 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::getDownscalerInputRoi(const R
 {
     if (_staticGraph == nullptr)
     {
+        SG_LOG_ERROR("Static graph is null");
         return StaticGraphStatus::SG_ERROR;
     }
 
     if (userRoi.fromInput == true)
     {
         // Not supported
+        SG_LOG_ERROR("ROI relative to input is not supported");
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -1895,6 +2045,8 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::updateRunKernelOfScalers(Reso
 
     if (_downscalerRunKernel == nullptr || _upscalerRunKernel == nullptr || _cropperRunKernel == nullptr)
     {
+        SG_LOG_ERROR("Scaler run kernels are missing (downscaler %p upscaler %p cropper %p)",
+            static_cast<void*>(_downscalerRunKernel), static_cast<void*>(_upscalerRunKernel), static_cast<void*>(_cropperRunKernel));
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -2202,7 +2354,8 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::updateRunKernelCropper(Static
     // Update the left crop in striping system api. Currently assuming one stripe
     if (runKernel->system_api.size != ((GRA_ROUND_UP(sizeof(SystemApiRecordHeader), 4)) + (sizeof(StaticGraphKernelSystemApiIoBuffer))))
     {
-        // TODO log error
+        SG_LOG_ERROR("Kernel %u system API size %u does not match io_buffer system API",
+            runKernel->kernel_uuid, static_cast<uint32_t>(runKernel->system_api.size));
         return StaticGraphStatus::SG_ERROR;
     }
 #endif
@@ -2210,7 +2363,8 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::updateRunKernelCropper(Static
     auto systemApiHeader = static_cast<SystemApiRecordHeader*>(runKernel->system_api.data);
     if (systemApiHeader->systemApiUuid != GraphResolutionConfiguratorHelper::getRunKernelIoBufferSystemApiUuid())
     {
-        // TODO log error
+        SG_LOG_ERROR("Kernel %u system API uuid %u is not the io_buffer system API",
+            runKernel->kernel_uuid, static_cast<uint32_t>(systemApiHeader->systemApiUuid));
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -2281,6 +2435,7 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::SanityCheck()
         _cropperRunKernel->resolution_info->input_width != _cropperRunKernel->resolution_history->output_width ||
         _cropperRunKernel->resolution_info->input_height != _cropperRunKernel->resolution_history->output_height)
     {
+        SG_LOG_ERROR("Scaler input resolution does not match its resolution history output");
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -2291,6 +2446,11 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::SanityCheck()
         _cropperRunKernel->resolution_info->output_width != _upscalerRunKernel->resolution_info->input_width ||
         _cropperRunKernel->resolution_info->output_height != _upscalerRunKernel->resolution_info->input_height)
     {
+        SG_LOG_ERROR("Resolutions are not consistent: downscaler out %dx%d, cropper in %dx%d out %dx%d, upscaler in %dx%d",
+            _downscalerRunKernel->resolution_info->output_width, _downscalerRunKernel->resolution_info->output_height,
+            _cropperRunKernel->resolution_info->input_width, _cropperRunKernel->resolution_info->input_height,
+            _cropperRunKernel->resolution_info->output_width, _cropperRunKernel->resolution_info->output_height,
+            _upscalerRunKernel->resolution_info->input_width, _upscalerRunKernel->resolution_info->input_height);
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -2300,6 +2460,13 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::SanityCheck()
         SanityCheckCrop(&_upscalerRunKernel->resolution_info->input_crop) == StaticGraphStatus::SG_ERROR ||
         SanityCheckCrop(&_cropperRunKernel->resolution_info->input_crop) == StaticGraphStatus::SG_ERROR)
     {
+        SG_LOG_ERROR("A scaler crop is negative or odd: downscaler l %d r %d t %d b %d, upscaler l %d r %d t %d b %d, cropper l %d r %d t %d b %d",
+            _downscalerRunKernel->resolution_info->input_crop.left, _downscalerRunKernel->resolution_info->input_crop.right,
+            _downscalerRunKernel->resolution_info->input_crop.top, _downscalerRunKernel->resolution_info->input_crop.bottom,
+            _upscalerRunKernel->resolution_info->input_crop.left, _upscalerRunKernel->resolution_info->input_crop.right,
+            _upscalerRunKernel->resolution_info->input_crop.top, _upscalerRunKernel->resolution_info->input_crop.bottom,
+            _cropperRunKernel->resolution_info->input_crop.left, _cropperRunKernel->resolution_info->input_crop.right,
+            _cropperRunKernel->resolution_info->input_crop.top, _cropperRunKernel->resolution_info->input_crop.bottom);
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -2311,6 +2478,9 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::SanityCheck()
         heightAfterCrop < 0 || heightAfterCrop < _downscalerRunKernel->resolution_info->output_height ||
         static_cast<double>(widthAfterCrop) / _downscalerRunKernel->resolution_info->output_width > 16)
     {
+        SG_LOG_ERROR("Downscaler is not downscaling by 1 to 16: %dx%d after crop to %dx%d",
+            widthAfterCrop, heightAfterCrop,
+            _downscalerRunKernel->resolution_info->output_width, _downscalerRunKernel->resolution_info->output_height);
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -2322,6 +2492,9 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::SanityCheck()
         heightAfterCrop < 0 || heightAfterCrop > _upscalerRunKernel->resolution_info->output_height ||
         static_cast<double>(_upscalerRunKernel->resolution_info->output_width) / widthAfterCrop > 16)
     {
+        SG_LOG_ERROR("Upscaler is not upscaling by 1 to 16: %dx%d after crop to %dx%d",
+            widthAfterCrop, heightAfterCrop,
+            _upscalerRunKernel->resolution_info->output_width, _upscalerRunKernel->resolution_info->output_height);
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -2330,6 +2503,9 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::SanityCheck()
         static_cast<double>(widthAfterCrop) / _upscalerRunKernel->resolution_info->output_width !=
         static_cast<double>(heightAfterCrop) / _upscalerRunKernel->resolution_info->output_height)
     {
+        SG_LOG_ERROR("Upscaler width and height ratios differ: %dx%d after crop to %dx%d",
+            widthAfterCrop, heightAfterCrop,
+            _upscalerRunKernel->resolution_info->output_width, _upscalerRunKernel->resolution_info->output_height);
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -2340,6 +2516,9 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::SanityCheck()
     if (widthAfterCrop < 0 || widthAfterCrop != _cropperRunKernel->resolution_info->output_width ||
         heightAfterCrop < 0 || heightAfterCrop != _cropperRunKernel->resolution_info->output_height)
     {
+        SG_LOG_ERROR("Cropper output %dx%d does not match its input after crop %dx%d",
+            _cropperRunKernel->resolution_info->output_width, _cropperRunKernel->resolution_info->output_height,
+            widthAfterCrop, heightAfterCrop);
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -2361,6 +2540,7 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::getInputRoiForOutput(const Re
 {
     if (_staticGraph == nullptr)
     {
+        SG_LOG_ERROR("Static graph is null");
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -2377,10 +2557,12 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::getInputRoiForOutput(const Re
     StaticGraphRunKernel* outputRunKernel;
     if (initRunKernelOfOutput(kernelUuid, outputRunKernel) != StaticGraphStatus::SG_OK)
     {
+        SG_LOG_ERROR("Output run kernel %u of HW sink %d was not found on an active link", kernelUuid, static_cast<int>(hwSink));
         return StaticGraphStatus::SG_ERROR;
     }
     if (outputRunKernel == nullptr)
     {
+        SG_LOG_ERROR("Output run kernel %u is missing", kernelUuid);
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -2428,6 +2610,8 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::getInputRoiForOutput(const Re
         (outputCropHist.right < _sensorHorizontalCropRight) ||
         (outputCropHist.top < _sensorVerticalCropTop) ||
         (outputCropHist.bottom < _sensorVerticalCropBottom)) {
+        SG_LOG_ERROR("Output crop history (l %d r %d t %d b %d) is smaller than the sensor crop",
+            outputCropHist.left, outputCropHist.right, outputCropHist.top, outputCropHist.bottom);
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -2442,7 +2626,7 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::getInputRoiForOutput(const Re
     return StaticGraphStatus::SG_OK;
 }
 
-StaticGraphStatus Gen2GraphResolutionConfigurator::getStatsRoiFromSensorRoi(const SensorRoi& sensorRoi, ResolutionRoi& statsRoi)
+StaticGraphStatus Gen2GraphResolutionConfigurator::getStatsRoiFromInputRoi(const SensorRoi& inputRoi, ResolutionRoi& statsRoi, uint32_t& statsWidth, uint32_t& statsHeight)
 {
     int32_t graphId;
     _staticGraph->getGraphId(&graphId);
@@ -2456,6 +2640,7 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::getStatsRoiFromSensorRoi(cons
     StaticGraphRunKernel* aeRunKernel;
     if (initRunKernel(kernelUuid, aeRunKernel) != StaticGraphStatus::SG_OK)
     {
+        SG_LOG_ERROR("AE output run kernel %u was not found", kernelUuid);
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -2463,20 +2648,52 @@ StaticGraphStatus Gen2GraphResolutionConfigurator::getStatsRoiFromSensorRoi(cons
 
     // Compute stat ROI relative to sensor roi
 
+    SensorRoi pixelArrayRoi = inputRoi;
+    undoSensorCropandScale(pixelArrayRoi);
+
+    statsWidth = aeRunKernel->resolution_history->output_width;
+    statsHeight = aeRunKernel->resolution_history->output_height;
+
     double widthIn2OutScale = static_cast<double>(aeRunKernel->resolution_history->output_width) /
         (aeRunKernel->resolution_history->input_width - aeCropHist.left - aeCropHist.right);
 
     double heightIn2OutScale = static_cast<double>(aeRunKernel->resolution_history->output_height) /
         (aeRunKernel->resolution_history->input_height - aeCropHist.top - aeCropHist.bottom);
 
-    statsRoi.width = GRA_ROUND_UP(static_cast<uint32_t>(sensorRoi.width * widthIn2OutScale), 2);
-    statsRoi.height = GRA_ROUND_UP(static_cast<uint32_t>(sensorRoi.height * heightIn2OutScale), 2);
-    statsRoi.left = GRA_ROUND_UP(static_cast<uint32_t>((sensorRoi.cropLeft * widthIn2OutScale) + aeCropHist.left), 2);
-    statsRoi.right = GRA_ROUND_UP(static_cast<uint32_t>((sensorRoi.cropRight * widthIn2OutScale) + aeCropHist.right), 2);
-    statsRoi.top = GRA_ROUND_UP(static_cast<uint32_t>((sensorRoi.cropTop * heightIn2OutScale) + aeCropHist.top), 2);
-    statsRoi.bottom = GRA_ROUND_UP(static_cast<uint32_t>((sensorRoi.cropBottom * heightIn2OutScale) + aeCropHist.bottom), 2);
+    statsRoi.width = GRA_ROUND_UP(static_cast<uint32_t>(pixelArrayRoi.width * widthIn2OutScale), 2);
+    statsRoi.height = GRA_ROUND_UP(static_cast<uint32_t>(pixelArrayRoi.height * heightIn2OutScale), 2);
+    statsRoi.left = GRA_ROUND_UP(static_cast<uint32_t>(std::max(0.0, (static_cast<double>(pixelArrayRoi.cropLeft) - aeCropHist.left) * widthIn2OutScale)), 2);
+    statsRoi.right = GRA_ROUND_UP(static_cast<uint32_t>(std::max(0.0, (static_cast<double>(pixelArrayRoi.cropRight) - aeCropHist.right) * widthIn2OutScale)), 2);
+    statsRoi.top = GRA_ROUND_UP(static_cast<uint32_t>(std::max(0.0, (static_cast<double>(pixelArrayRoi.cropTop) - aeCropHist.top) * heightIn2OutScale)), 2);
+    statsRoi.bottom = GRA_ROUND_UP(static_cast<uint32_t>(std::max(0.0, (static_cast<double>(pixelArrayRoi.cropBottom) - aeCropHist.bottom) * heightIn2OutScale)), 2);
 
     return StaticGraphStatus::SG_OK;
+}
+
+StaticGraphStatus Gen2GraphResolutionConfigurator::getOutputResolution(const HwSink hwSink, uint32_t& outputWidth, uint32_t& outputHeight)
+{
+    if (_staticGraph == nullptr)
+    {
+        return StaticGraphStatus::SG_ERROR;
+    }
+
+    int32_t graphId;
+    _staticGraph->getGraphId(&graphId);
+
+    GraphTopology* graphTopology = nullptr;
+    _staticGraph->getGraphTopology(&graphTopology);
+
+    GraphLink** links = graphTopology->links;
+
+    auto kernelUuid = GraphResolutionConfiguratorHelper::getRunKernelUuidOfOutput(hwSink, graphId, links);
+
+    StaticGraphRunKernel* outputRunKernel;
+    if (initRunKernelOfOutput(kernelUuid, outputRunKernel) != StaticGraphStatus::SG_OK)
+    {
+        return StaticGraphStatus::SG_ERROR;
+    }
+
+    return getRunKernelOutputResolution(outputRunKernel, outputWidth, outputHeight);
 }
 
 #if SUPPORT_HISTORY_CHANGE_BASED_ON_GRAPH == 0
@@ -2739,6 +2956,17 @@ StaticGraphStatus Ipu9GraphResolutionConfigurator::updateRunKernelUpScaler(Stati
         GRA_ROUND_DOWN(static_cast<uint32_t>(floor(static_cast<double>(outputWidth * scaleFactor))), 2));
     heightAfterCrop = std::min(inputHeight,
         GRA_ROUND_DOWN(static_cast<uint32_t>(floor(static_cast<double>(outputHeight * scaleFactor))), 2));
+
+    // Cannot scale more than x16. If required, crop less and keep a larger ROI
+    // for the upscaler. Input crops are even, so the retained dimensions must be even.
+    const uint32_t ia_pal_isp_upscaler_1_0__scaling_ratio__min = 4096;
+    const uint32_t maxUpscaling = (1U << SCALE_PREC) / ia_pal_isp_upscaler_1_0__scaling_ratio__min;
+    const uint32_t minRemainingWidth =
+        GRA_ROUND_UP(GRA_ROUND_UP(outputWidth, maxUpscaling) / maxUpscaling, 2);
+    const uint32_t minRemainingHeight =
+        GRA_ROUND_UP(GRA_ROUND_UP(outputHeight, maxUpscaling) / maxUpscaling, 2);
+    widthAfterCrop = std::min(inputWidth, std::max(widthAfterCrop, minRemainingWidth));
+    heightAfterCrop = std::min(inputHeight, std::max(heightAfterCrop, minRemainingHeight));
 
     // Signed: actual crop may exceed the ROI crop, giving negative deltas (crop more than the ROI)
     int32_t actualCropW = static_cast<int32_t>(inputWidth) - static_cast<int32_t>(widthAfterCrop);

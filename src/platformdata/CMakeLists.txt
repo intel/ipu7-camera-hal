@@ -37,3 +37,4 @@ set(PLATFORMDATA_SRCS
     ${PLATFORMDATA_DIR}/gc/GraphConfig.cpp
     CACHE INTERNAL "platformdata sources"
     )
+

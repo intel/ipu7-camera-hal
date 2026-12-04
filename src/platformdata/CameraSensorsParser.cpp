@@ -979,6 +979,9 @@ void CameraSensorsParser::parseSensorSection(const Json::Value& node) {
     if (node.isMember("isPSACompression")) {
         mCurCam->mPSACompression = node["isPSACompression"].asBool();
     }
+    if (node.isMember("unregisterExtDmaBuf")) {
+        mCurCam->mUnregisterExtDmaBuf = node["unregisterExtDmaBuf"].asBool();
+    }
     if (node.isMember("tnrExtraFrameNum")) {
         mCurCam->mTnrExtraFrameNum = node["tnrExtraFrameNum"].asInt();
     }
@@ -1023,6 +1026,9 @@ void CameraSensorsParser::parseSensorSection(const Json::Value& node) {
     }
     if (node.isMember("privacyShutterEventCode")) {
         mCurCam->mPrivacyShutterEventCode = node["privacyShutterEventCode"].asInt();
+    }
+    if (node.isMember("privacyShutterActiveLow")) {
+        mCurCam->mPrivacyShutterActiveLow = node["privacyShutterActiveLow"].asBool();
     }
 #endif
 }

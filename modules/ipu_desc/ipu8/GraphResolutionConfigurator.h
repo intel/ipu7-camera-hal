@@ -129,9 +129,13 @@ public:
     // Calculate ROI in sensor dimensions. Resolution ROI is given relative to *final* (zoomed) output ROI
     virtual StaticGraphStatus getInputRoiForOutput(const ResolutionRoi& roi, const HwSink hwSink, SensorRoi& sensorRoi);
 
-    // Calculate ROI in sensor dimensions. Resolution ROI is given relative to *final* (zoomed) output ROI
-    // This function is used for statistics output only
-    virtual StaticGraphStatus getStatsRoiFromSensorRoi(const SensorRoi& sensorRoi, ResolutionRoi& statsRoi);
+    // Map a ROI in input image coordinates into the AE statistics image and return the statistics image size
+    virtual StaticGraphStatus getStatsRoiFromInputRoi(const SensorRoi& inputRoi, ResolutionRoi& statsRoi, uint32_t& statsWidth, uint32_t& statsHeight);
+
+    // Map a ROI in input image coordinates into the output image of hwSink and return the output image size
+    StaticGraphStatus getOutputRoiFromInputRoi(const SensorRoi& inputRoi, const HwSink hwSink, ResolutionRoi& outputRoi, uint32_t& outputWidth, uint32_t& outputHeight);
+    // Size of the hwSink output frame that getInputRoiForOutput expects its ROI in
+    virtual StaticGraphStatus getOutputResolution(const HwSink hwSink, uint32_t& outputWidth, uint32_t& outputHeight);
     StaticGraphStatus undoSensorCropandScale(SensorRoi& sensor_roi);
     StaticGraphStatus sensorCropOrScaleExist(bool& sensor_crop_or_scale_exist);
     StaticGraphStatus undoSensorScaleRipAngle(int32_t& rip_angle);
@@ -141,6 +145,7 @@ public:
 protected:
     StaticGraphStatus updateRunKernelPassThrough(StaticGraphRunKernel* runKernel, uint32_t width, uint32_t height);
     StaticGraphStatus updateRunKernelResolutionHistory(StaticGraphRunKernel* runKernel, StaticGraphRunKernel* prevRunKernel, bool updateResolution = true);
+    static StaticGraphStatus getRunKernelOutputResolution(const StaticGraphRunKernel* runKernel, uint32_t& outputWidth, uint32_t& outputHeight);
 
     IStaticGraphConfig* _staticGraph;
     double _widthIn2OutScale = 1;
@@ -210,9 +215,9 @@ public:
 
     virtual StaticGraphStatus getInputRoiForOutput(const ResolutionRoi& roi, const HwSink hwSink, SensorRoi& sensorRoi);
 
-    // Calculate ROI in sensor dimensions. Resolution ROI is given relative to *final* (zoomed) output ROI
-    // This function is used for statistics output only
-    virtual StaticGraphStatus getStatsRoiFromSensorRoi(const SensorRoi& sensorRoi, ResolutionRoi& statsRoi);
+    // Map a ROI in input image coordinates into the AE statistics image and return the statistics image size
+    virtual StaticGraphStatus getStatsRoiFromInputRoi(const SensorRoi& inputRoi, ResolutionRoi& statsRoi, uint32_t& statsWidth, uint32_t& statsHeight);
+    virtual StaticGraphStatus getOutputResolution(const HwSink hwSink, uint32_t& outputWidth, uint32_t& outputHeight);
 
 protected:
     StaticGraphStatus initRunKernel(GraphResolutionConfiguratorKernelRole role, StaticGraphRunKernel*& runKernel);

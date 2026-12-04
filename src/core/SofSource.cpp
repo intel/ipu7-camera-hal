@@ -164,6 +164,9 @@ int SofSource::stop() {
         return OK;
     }
 
+    // Set the flag before waking the poll thread, otherwise it can miss the exit and block
+    // in DequeueEvent until the next SOF.
+    mExitPending = true;
     if (mFlushFd[1] != -1) {
         char buf = 0xf;  // random value to write to flush fd.
         const int size = write(mFlushFd[1], &buf, sizeof(char));
@@ -171,7 +174,6 @@ int SofSource::stop() {
     }
 
     mPollThread->exit();
-    mExitPending = true;
     mPollThread->wait();
 
     return OK;
@@ -209,6 +211,18 @@ int SofSource::poll() {
         return ret;
     } else if (ret == 0) {
         LOGI("Sof poll time out.");
+        return 0;
+    }
+
+    // Woken only by the flush pipe: do not block in DequeueEvent without a pending event.
+    if (readyDevices.empty()) {
+        if (mFlushFd[0] != -1) {
+            // Drain the flush byte so the next poll does not wake up again.
+            char readBuf;
+            const ssize_t readSize =
+                read(mFlushFd[0], reinterpret_cast<void*>(&readBuf), sizeof(char));
+            LOG2("%s: woken by flush, readSize %zd", __func__, readSize);
+        }
         return 0;
     }
 

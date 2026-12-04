@@ -110,7 +110,6 @@ int CaptureUnit::createDevices() {
     // the port is provided by the consumer.
     vector<uuid> targetPorts;
     targetPorts.push_back(MAIN_INPUT_PORT_UID);
-
     // Configure has checked the main port is valid.
     mDevices.push_back(new MainDevice(mCameraId, VIDEO_GENERIC, this));
 
@@ -213,6 +212,7 @@ void CaptureUnit::streamOff() {
 int CaptureUnit::stop() {
     PERF_CAMERA_ATRACE();
     LOG1("<id%d>%s", mCameraId, __func__);
+    AutoMutex l(mLock);
     CheckWarning(mState != CAPTURE_START, OK, "@%s: device not started", __func__);
 
     mExitPending = true;
@@ -226,7 +226,6 @@ int CaptureUnit::stop() {
     streamOff();
     mPollThread->wait();
 
-    AutoMutex l(mLock);
     mState = CAPTURE_STOP;
 
     for (auto device : mDevices) {
@@ -237,6 +236,23 @@ int CaptureUnit::stop() {
 
     return OK;
 }
+
+#ifdef LINUX_PRIVACY_MODE
+int CaptureUnit::reconfigure() {
+    LOG1("<id%d>%s", mCameraId, __func__);
+
+    CheckAndLogError(mOutputFrameInfo.empty(), BAD_VALUE, "@%s: no stored stream config",
+                     __func__);
+
+    if (mState == CAPTURE_START) {
+        stop();
+    }
+    destroyDevices();
+
+    // Re-create devices to clear hardware DMA and driver state.
+    return configure(mOutputFrameInfo);
+}
+#endif
 
 int CaptureUnit::configure(const map<uuid, stream_t>& outputFrames) {
     PERF_CAMERA_ATRACE();

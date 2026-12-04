@@ -69,3 +69,4 @@ class FaceDetection {
 };
 
 }  // namespace icamera
+

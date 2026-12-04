@@ -190,7 +190,7 @@ icamera_metadata_t *allocate_icamera_metadata(size_t entry_capacity,
     icamera_metadata_t *metadata = place_icamera_metadata(buffer, memory_needed,
                                  entry_capacity,
                                  data_capacity);
-    if (metadata == NULL) {
+    if(metadata == nullptr) {
         free(buffer);
     }
     return metadata;

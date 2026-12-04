@@ -189,3 +189,4 @@ class CameraMetadata {
 };
 
 }  // namespace icamera
+

@@ -126,3 +126,4 @@ uint32_t GraphResolutionConfiguratorHelper::getRunKernelDownscalerSystemApiUuid(
 {
     return 51813;
 }
+

@@ -124,3 +124,4 @@ protected:
     bool enforceUpscalerAspectRatioConstraints() const override { return false; }
     StaticGraphStatus configFragmentsTnrMcFeeder(StaticGraphRunKernel* runKernel, StaticGraphFragmentDesc* kernelFragments, GraphResolutionConfiguratorKernelRole kernelRole);
 };
+
