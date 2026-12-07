@@ -168,7 +168,7 @@ int Intel3AParameter::setSensorInfo(ia_aiq_exposure_sensor_descriptor descriptor
     return OK;
 }
 
-int Intel3AParameter::updateParameter(aiq_parameter_t param) {
+int Intel3AParameter::updateParameter(const aiq_parameter_t& param) {
     updateAeParameter(param);
     updateAwbParameter(param);
     updateAfParameter(param);
@@ -341,7 +341,7 @@ void Intel3AParameter::updateAeParameter(const aiq_parameter_t& param) {
 
     memset(mAeParams.manual_exposure_time_us, 0, sizeof(mAeParams.manual_exposure_time_us));
     memset(mAeParams.manual_total_gain, 0, sizeof(mAeParams.manual_total_gain));
-    memset(mAeParams.manual_separate_gains, 0, sizeof(mAeParams.manual_separate_gains));
+    (void)memset(mAeParams.manual_separate_gains, 0, sizeof(mAeParams.manual_separate_gains));
     memset(mAeParams.manual_iso, 0, sizeof(mAeParams.manual_iso));
 
     if (param.aeMode == AE_MODE_MANUAL) {

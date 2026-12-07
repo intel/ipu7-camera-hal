@@ -65,7 +65,6 @@ void LibcameraLogSink::sendOffLog(LogItem logItem) {
 #else
 
 #endif
-
 void StdconLogSink::sendOffLog(LogItem logItem) {
     char timeInfo[TIME_BUF_SIZE];
     LogOutputSink::setLogTime(timeInfo);
@@ -116,8 +115,8 @@ FileLogSink::FileLogSink() {
 }
 
 FileLogSink::~FileLogSink() {
-    if (mFp) {
-        fclose(mFp);
+    if (mFp != nullptr) {
+        (void)fclose(mFp);
         mFp = nullptr;
     }
 }

@@ -178,8 +178,17 @@ void ProcessingUnit::stop() {
 
     mProcessThread->wait();
 
-    mRawBufferMap.clear();
-    // Thread is not running. It is safe to clear the Queue
+    {
+        AutoMutex l(mBufferMapLock);
+        mRawBufferMap.clear();
+        // Thread is not running. It is safe to clear the Queue
+    }
+#ifdef LINUX_PRIVACY_MODE
+    {
+        AutoMutex l(mBufferQueueLock);
+        mSequencesInflight.clear();
+    }
+#endif
     BufferQueue::clearBufferQueues();
 }
 
@@ -389,6 +398,17 @@ int ProcessingUnit::processNewFrame() {
             if (outputQueue.empty()) {
                 taskReady = false;
                 LOG3("<id%d>@%s, port %d, output buffer not ready", mCameraId, __func__, port);
+#ifdef LINUX_PRIVACY_MODE
+                // An input frame is waiting for an output buffer: wait for qbuf(), a new input
+                // or stop() instead of spinning on the queues.
+                if (!srcBuffers.empty()) {
+                    (void)mFrameAvailableSignal.wait_for(lock,
+                                                         std::chrono::nanoseconds(kQueueTimeout));
+                    if (!this->mThreadRunning) {
+                        return -1;  // Already stopped
+                    }
+                }
+#endif
                 break;
             }
             dstBuffers[port] = outputQueue.front();
@@ -755,8 +775,7 @@ status_t ProcessingUnit::prepareTask(CameraBufferPortMap* srcBuffers,
             sendPsysRequestEvent(dstBuffers, settingSequence, timestamp,
                                  EVENT_REQUEST_METADATA_READY);
         }
-    } else if ((!holdOnInput) && (!isBufferHoldForRawReprocess(inputSequence))
-               && mBufferProducer != nullptr) {
+    } else if ((!holdOnInput) && (!isBufferHoldForRawReprocess(inputSequence)) && (mBufferProducer != nullptr)) {
         for (const auto& src : *srcBuffers) {
             mBufferProducer->qbuf(src.first, src.second);
         }

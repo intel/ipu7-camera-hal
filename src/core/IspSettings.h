@@ -44,3 +44,4 @@ struct IspSettings {
 };
 
 } // namespace icamera
+

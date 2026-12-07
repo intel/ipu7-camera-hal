@@ -1355,6 +1355,42 @@ FormatType GraphResolutionConfiguratorHelper::getFormatForDrainer(uint32_t kerne
     return FormatType::YUV420_8_SP_P;
 }
 
+bool GraphResolutionConfiguratorHelper::getFormatLayoutInfo(FormatType format, FormatLayoutInfo& info)
+{
+    info.elementsInQuad = 0;
+    info.planeHorizSubSample[0] = 0;
+    info.planeHorizSubSample[1] = 0;
+    info.planeHorizSubSample[2] = 0;
+
+    switch (format)
+    {
+        case FormatType::YUV420_8_SP_P:
+            info.bitsPerElement = 8;
+            info.elementsPerCacheLine = 64;
+            info.numberOfPlanes = 2;
+            return true;
+        case FormatType::YUV420_10_SP_MSB:
+            info.bitsPerElement = 16;
+            info.elementsPerCacheLine = 32;
+            info.numberOfPlanes = 2;
+            return true;
+        case FormatType::YUV420_10_SP_P:
+            info.bitsPerElement = 10;
+            info.elementsPerCacheLine = 50;
+            info.numberOfPlanes = 2;
+            return true;
+        case FormatType::META_8:
+            info.bitsPerElement = 8;
+            info.elementsPerCacheLine = 64;
+            info.numberOfPlanes = 1;
+            return true;
+        default:
+            break;
+    }
+
+    return false;
+}
+
 StaticGraphStatus GraphResolutionConfiguratorHelper::getSmurfRunKernelUuid(std::vector<std::tuple<uint32_t, uint32_t, uint32_t>>& kernelUuids)
 {
     kernelUuids.clear();
@@ -1378,3 +1414,4 @@ StaticGraphStatus GraphResolutionConfiguratorHelper::getSmurfRunKernelUuid(std::
 
     return StaticGraphStatus::SG_OK;
 }
+

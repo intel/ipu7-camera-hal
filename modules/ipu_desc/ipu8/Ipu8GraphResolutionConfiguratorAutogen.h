@@ -30,6 +30,20 @@
 #include "Ipu8StaticGraphTypesAutogen.h"
 #include "GraphResolutionConfigurator.h"
 
+// Buffer format layout, taken from the buffer formats DB
+struct FormatLayoutInfo
+{
+    static const uint8_t MAX_PLANES = 3;
+
+    uint32_t bitsPerElement;
+    // Packed formats: whole elements (whole quads for QUAD formats) in a cache line
+    uint32_t elementsPerCacheLine;
+    // 0 when the format is not a QUAD format
+    uint32_t elementsInQuad;
+    uint8_t numberOfPlanes;
+    uint8_t planeHorizSubSample[MAX_PLANES];
+};
+
 class GraphResolutionConfiguratorHelper
 {
 public:
@@ -42,5 +56,6 @@ public:
     static GraphResolutionConfiguratorKernelRole getKernelRole(uint32_t kernelUuid);
     static uint32_t getReferenceKernel(uint32_t kernelUuid, uint32_t additionalFeaturesBit);
     static FormatType getFormatForDrainer(uint32_t kernelUuid, uint8_t precision);
+    static bool getFormatLayoutInfo(FormatType format, FormatLayoutInfo& info);
     static StaticGraphStatus getSmurfRunKernelUuid(std::vector<std::tuple<uint32_t, uint32_t, uint32_t>>& kernelUuids);
 };

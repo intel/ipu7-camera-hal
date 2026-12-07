@@ -622,25 +622,35 @@ int MediaControl::enumLinks(int fd) {
                      link->source.entity, link->source.index, link->sink.entity, link->sink.index);
                 ret = -EINVAL;
             } else {
-                fwdlink = entityAddLink(source);
-                if (fwdlink != nullptr) {
-                    fwdlink->source = &source->pads[link->source.index];
-                    fwdlink->sink = &sink->pads[link->sink.index];
-                    fwdlink->flags = link->flags;
-                }
+                const uint16_t sourceIndex = link->source.index;
+                const uint16_t sinkIndex = link->sink.index;
+                const uint16_t sourcePads = source->info.pads;
+                const uint16_t sinkPads = sink->info.pads;
+                if ((sourceIndex >= sourcePads) || (sinkIndex >= sinkPads)) {
+                    LOG1("WARNING entity %u link %u pad index out of bounds (src %u/%u, sink %u/%u)!",
+                         entity.info.id, i, sourceIndex, sourcePads, sinkIndex, sinkPads);
+                    ret = -EINVAL;
+                } else {
+                    fwdlink = entityAddLink(source);
+                    if (fwdlink != nullptr) {
+                        fwdlink->source = &source->pads[sourceIndex];
+                        fwdlink->sink = &sink->pads[sinkIndex];
+                        fwdlink->flags = link->flags;
+                    }
 
-                backlink = entityAddLink(sink);
-                if (backlink != nullptr) {
-                    backlink->source = &source->pads[link->source.index];
-                    backlink->sink = &sink->pads[link->sink.index];
-                    backlink->flags = link->flags;
-                }
+                    backlink = entityAddLink(sink);
+                    if (backlink != nullptr) {
+                        backlink->source = &source->pads[sourceIndex];
+                        backlink->sink = &sink->pads[sinkIndex];
+                        backlink->flags = link->flags;
+                    }
 
-                if (fwdlink != nullptr) {
-                    fwdlink->twin = backlink;
-                }
-                if (backlink != nullptr) {
-                    backlink->twin = fwdlink;
+                    if (fwdlink != nullptr) {
+                        fwdlink->twin = backlink;
+                    }
+                    if (backlink != nullptr) {
+                        backlink->twin = fwdlink;
+                    }
                 }
             }
         }
@@ -1442,7 +1452,12 @@ void MediaControl::setSensorOrientation(int cameraId) {
     }
 
     std::string subDevName;
-    PlatformData::getDevNameByType(cameraId, VIDEO_PIXEL_ARRAY, subDevName);
+    const int ret = PlatformData::getDevNameByType(cameraId, VIDEO_PIXEL_ARRAY, subDevName);
+    if (ret != OK) {
+        LOGE("@%s, failed to get device name for VIDEO_PIXEL_ARRAY, cameraId: %d", __func__,
+             cameraId);
+        return;
+    }
     LOG1("@%s, sub-dev name is %s", __func__, subDevName.c_str());
     V4L2Subdevice* subDev = V4l2DeviceFactory::getSubDev(cameraId, subDevName);
     if ((subDev->SetControl(V4L2_CID_HFLIP, 1) == OK) &&

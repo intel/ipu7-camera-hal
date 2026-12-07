@@ -80,7 +80,7 @@ void CameraParserInvoker::chooseAvailableJsonFile(
     }
 }
 
-std::string CameraParserInvoker::getJsonFileFullName(std::string fileName) {
+std::string CameraParserInvoker::getJsonFileFullName(const std::string& fileName) {
     std::string curFolderFileName = std::string("./") + fileName;
     std::string sysFolderFileName = PlatformData::getCameraCfgPath() + fileName;
     const std::vector<const char*> profiles = {curFolderFileName.c_str(),
@@ -141,8 +141,9 @@ void CameraParserInvoker::dumpSensorInfo(void) {
     }
 
     LOG3("@%s, sensor number: %d ==================", __func__, mNumSensors);
-    for (int i = 0; i < mNumSensors; i++) {
-        LOG3("Dump for mCameras[%d].sensorName:%s, mISysFourcc:%d", i,
+    // A sensor file can add zero cameras (e.g. absent ACPI sensors), so walk the cameras.
+    for (size_t i = 0U; i < mStaticCfg->mCameras.size(); i++) {
+        LOG3("Dump for mCameras[%zu].sensorName:%s, mISysFourcc:%d", i,
              mStaticCfg->mCameras[i].sensorName.c_str(), mStaticCfg->mCameras[i].mISysFourcc);
 
         const stream_array_t& configs= mStaticCfg->mCameras[i].mStaticMetadata.mConfigsArray;

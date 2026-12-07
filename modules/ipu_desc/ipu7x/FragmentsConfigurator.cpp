@@ -41,6 +41,7 @@ StaticGraphStatus Gen2FragmentsConfigurator::configureFragments(std::vector<Smur
 
     if (_staticGraph == nullptr || _node == nullptr || _numberOfFragments < 1)
     {
+        SG_LOG_ERROR("Static graph or node is missing, or no fragments (%d)", static_cast<int>(_numberOfFragments));
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -176,6 +177,11 @@ StaticGraphStatus Gen2FragmentsConfigurator::configureFragments(std::vector<Smur
 
         if (res != StaticGraphStatus::SG_OK)
         {
+            // Stripe width violations are retried with a nearby ROI and reported by the caller if that fails
+            if (!_hadStripeWidthViolation)
+            {
+                SG_LOG_ERROR("Failed to configure fragments of kernel %u", runKernel->kernel_uuid);
+            }
             return res;
         }
     }
@@ -317,6 +323,9 @@ StaticGraphStatus Gen2FragmentsConfigurator::configFragmentsDownscaler(StaticGra
 
             if (!validateDownscalerConstraints(&(kernelFragments[stripe]), stripe, adjusted_scaling_ratio, runKernel))
             {
+                SG_LOG_ERROR("Downscaler %u stripe %d (input %d output %d) cannot meet the horizontal offset constraints",
+                    runKernel->kernel_uuid, static_cast<int>(stripe), static_cast<int>(kernelFragments[stripe].fragmentInputWidth),
+                    static_cast<int>(kernelFragments[stripe].fragmentOutputWidth));
                 return StaticGraphStatus::SG_ERROR;
             }
         }
@@ -349,7 +358,8 @@ StaticGraphStatus Gen2FragmentsConfigurator::configFragmentsDownscaler(StaticGra
     auto systemApiHeader = static_cast<SystemApiRecordHeader*>(runKernel->system_api.data);
     if (systemApiHeader->systemApiUuid != GraphResolutionConfiguratorHelper::getRunKernelDownscalerSystemApiUuid())
     {
-        // TODO log error
+        SG_LOG_ERROR("Kernel %u system API uuid %u is not the b2i_ds system API",
+            runKernel->kernel_uuid, static_cast<uint32_t>(systemApiHeader->systemApiUuid));
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -558,14 +568,16 @@ StaticGraphStatus Gen2FragmentsConfigurator::configFragmentsCropper(StaticGraphR
     {
         if (runKernel->system_api.size != ((GRA_ROUND_UP(sizeof(SystemApiRecordHeader), 4)) + (sizeof(StaticGraphKernelSystemApiIoBuffer))))
         {
-            // TODO log error
+            SG_LOG_ERROR("Kernel %u system API size %u does not match io_buffer system API",
+                runKernel->kernel_uuid, static_cast<uint32_t>(runKernel->system_api.size));
             return StaticGraphStatus::SG_ERROR;
         }
 
         auto systemApiHeader = static_cast<SystemApiRecordHeader*>(runKernel->system_api.data);
         if (systemApiHeader->systemApiUuid != GraphResolutionConfiguratorHelper::getRunKernelIoBufferSystemApiUuid())
         {
-            // TODO log error
+            SG_LOG_ERROR("System API uuid %u is not the io_buffer system API",
+                static_cast<uint32_t>(systemApiHeader->systemApiUuid));
             return StaticGraphStatus::SG_ERROR;
         }
 
@@ -753,12 +765,17 @@ StaticGraphStatus Gen2FragmentsConfigurator::configUpscalerStripe(StaticGraphRun
     // Calculate the step, proportional to the part of input to upscaler that this stripe is working on
     uint16_t inputWidthAfterZoomCrop = static_cast<uint16_t>(kernelFragments[stripe].fragmentInputWidth - stripeZoomCrop);
 
+    // The right stripe crops on the left so its output keeps ending at the frame edge.
+    // Other stripes are limited to UPSCALER_MAX_OUTPUT_WIDTH on the right, once their output start is known.
+    const bool isRightEdgeStripe = (stripe == rightNonVanishedStripe && stripe != leftNonVanishedStripe);
+
     uint16_t pixelsToCrop = 0;
     uint16_t maxInputWidth = static_cast<uint16_t>(UPSCALER_MAX_OUTPUT_WIDTH * scaleFactorFixed);
-    if (inputWidthAfterZoomCrop > maxInputWidth)
+    if (isRightEdgeStripe && inputWidthAfterZoomCrop > maxInputWidth)
     {
-        pixelsToCrop = inputWidthAfterZoomCrop - maxInputWidth;
-        inputWidthAfterZoomCrop = maxInputWidth;
+        // Input crops must be even
+        pixelsToCrop = static_cast<uint16_t>(GRA_ROUND_UP(inputWidthAfterZoomCrop - maxInputWidth, 2));
+        inputWidthAfterZoomCrop = static_cast<uint16_t>(inputWidthAfterZoomCrop - pixelsToCrop);
     }
 
     uint16_t inputWidthAfterTotalCrop = inputWidthAfterZoomCrop;
@@ -788,7 +805,11 @@ StaticGraphStatus Gen2FragmentsConfigurator::configUpscalerStripe(StaticGraphRun
         static_cast<double>(inputWidthAfterTotalCrop) / estimatedOutputWidth !=
         static_cast<double>(resInfo->input_height - resInfo->input_crop.top - resInfo->input_crop.bottom) / resInfo->output_height)
     {
-        // Output width is not valid, return error
+        SG_LOG_ERROR("Upscaler %u stripe %d: aspect ratio not preserved (input width %d, estimated output width %u, input height %d, output height %u)",
+            runKernel->kernel_uuid, static_cast<int>(stripe), static_cast<int>(inputWidthAfterTotalCrop),
+            static_cast<uint32_t>(estimatedOutputWidth),
+            static_cast<int>(resInfo->input_height - resInfo->input_crop.top - resInfo->input_crop.bottom),
+            static_cast<uint32_t>(resInfo->output_height));
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -876,6 +897,26 @@ StaticGraphStatus Gen2FragmentsConfigurator::configUpscalerStripe(StaticGraphRun
     // inputWidthAfterTotalCrop already excludes the frame right crop and the fragment crops above.
     int32_t consumedInputWidth = static_cast<int32_t>(inputWidthAfterTotalCrop) - leftExtraCrop;
     double stripeRightAfterCrop = static_cast<double>(stripeStart) + static_cast<double>(consumedInputWidth);
+
+    // A single stripe that fits the max output width is clamped to the frame edge below, like the full frame
+    const bool isSingleStripeInMaxWidth = (stripe == leftNonVanishedStripe && stripe == rightNonVanishedStripe &&
+        resInfo->output_width <= UPSCALER_MAX_OUTPUT_WIDTH);
+
+    if (!isRightEdgeStripe && !isSingleStripeInMaxWidth)
+    {
+        // Largest input right edge for which the output width below is at most UPSCALER_MAX_OUTPUT_WIDTH
+        const int32_t maxStripeRight = static_cast<int32_t>(std::ceil(horizontalOffset +
+            static_cast<double>(outputStartCol + UPSCALER_MAX_OUTPUT_WIDTH + 1) * scaleFactorFixed)) - 1;
+        if (stripeRightAfterCrop > maxStripeRight)
+        {
+            // Input crops must be even
+            const int32_t extraRightCrop = GRA_ROUND_UP(static_cast<int32_t>(stripeRightAfterCrop) - maxStripeRight, 2);
+            kernelFragments[stripe].upscalerFragDesc.fragmentInputCropRight = static_cast<uint16_t>(
+                kernelFragments[stripe].upscalerFragDesc.fragmentInputCropRight + extraRightCrop);
+            stripeRightAfterCrop -= extraRightCrop;
+        }
+    }
+
     int32_t lastOutputCol = static_cast<int32_t>(std::floor((stripeRightAfterCrop - horizontalOffset) / scaleFactorFixed));
     int32_t outputSpan = lastOutputCol - outputStartCol + 1;
     if (outputSpan < 0)
@@ -995,14 +1036,16 @@ StaticGraphStatus Gen2FragmentsConfigurator::configFragmentsOutput(StaticGraphRu
     // Get the Sys Api structure
     if (runKernel->system_api.size != ((GRA_ROUND_UP(sizeof(SystemApiRecordHeader), 4)) + (sizeof(StaticGraphKernelSystemApiIoBuffer))))
     {
-        // TODO log error
+        SG_LOG_ERROR("Kernel %u system API size %u does not match io_buffer system API",
+            runKernel->kernel_uuid, static_cast<uint32_t>(runKernel->system_api.size));
         return StaticGraphStatus::SG_ERROR;
     }
 
     auto systemApiHeader = static_cast<SystemApiRecordHeader*>(runKernel->system_api.data);
     if (systemApiHeader->systemApiUuid != GraphResolutionConfiguratorHelper::getRunKernelIoBufferSystemApiUuid())
     {
-        // TODO log error
+        SG_LOG_ERROR("Kernel %u system API uuid %u is not the io_buffer system API",
+            runKernel->kernel_uuid, static_cast<uint32_t>(systemApiHeader->systemApiUuid));
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -1110,6 +1153,9 @@ StaticGraphStatus Gen2FragmentsConfigurator::configFragmentsOutput(StaticGraphRu
         const int32_t inputEnd = inputStart + static_cast<int32_t>(kernelFragments[stripe].fragmentInputWidth);
         if (outputStartInInput < inputStart || outputStartInInput + width > inputEnd)
         {
+            SG_LOG_ERROR("Drainer %u stripe %d cannot be configured: output columns [%d, %d) are outside its input [%d, %d)",
+                runKernel->kernel_uuid, static_cast<int>(stripe), outputStartInInput, outputStartInInput + width,
+                inputStart, inputEnd);
             return StaticGraphStatus::SG_ERROR;
         }
 
@@ -1159,104 +1205,87 @@ uint32_t Gen2FragmentsConfigurator::getPlaneStartAddress(uint32_t sumOfPrevWidth
     constexpr uint32_t cacheLineSizeInBytes = 64;
     constexpr uint32_t bitsPerByte = 8;
 
-    // Calculate according to format BPP.
-    uint32_t bitsPerElement = 8;
-    uint32_t elementsPerCacheLine = 64;
-    uint8_t numberOfPlanes = 3;
-    bool isQuad = false;
-    uint32_t elementsInQuad = 0;
-    uint8_t planeHorizSubSample = 0;
-
-    if (formatType == FormatType::YUV420_8_SP_P)
-    {
-        // NV12 8-bit packed (OFS output)
-        bitsPerElement = 8;
-        elementsPerCacheLine = 64;
-        numberOfPlanes = 2;
-    }
-    else if (formatType == FormatType::YUV420_10_SP_MSB)
-    {
-        // P010 10-bit (OFS output)
-        bitsPerElement = 16;
-        elementsPerCacheLine = 32;
-        numberOfPlanes = 2;
-    }
-    else if (formatType == FormatType::YUV420_10_SP_P)
-    {
-        // 10-bit packed (TNR ref)
-        bitsPerElement = 10;
-        elementsPerCacheLine = 50;
-        numberOfPlanes = 2;
-    }
-    else if (formatType == FormatType::META_8)
-    {
-        // 8-bit meta data (TNR recursice similarity)
-        bitsPerElement = 8;
-        elementsPerCacheLine = 64;
-        numberOfPlanes = 1;
-    }
-    else
+    FormatLayoutInfo info;
+    if (!GraphResolutionConfiguratorHelper::getFormatLayoutInfo(formatType, info))
     {
         // Format not supported
         // Log error
         return 0;
     }
 
-    if (plane >= numberOfPlanes)
+    if (plane >= info.numberOfPlanes)
     {
         // Plane does not exist
         return 0;
     }
 
-    if (isQuad)
-    {
-        uint32_t bitsPerCacheLine = cacheLineSizeInBytes * bitsPerByte;
-        elementsPerCacheLine = bitsPerCacheLine / bitsPerElement;
-        elementsPerCacheLine = elementsPerCacheLine / elementsInQuad * elementsInQuad;
-    }
+    const bool isQuad = info.elementsInQuad > 0;
 
-    uint32_t pixelsPerCacheLine = elementsPerCacheLine;
+    uint32_t pixelsPerCacheLine = info.elementsPerCacheLine;
+    uint32_t elementsPerPixel = 1;
     if (isQuad)
     {
         // pixelsPerCacheLine counts QUAD columns, not luma pixels.
-        pixelsPerCacheLine /= elementsInQuad;
+        pixelsPerCacheLine /= info.elementsInQuad;
+        elementsPerPixel = info.elementsInQuad;
     }
 
-    sumOfPrevWidths >>= planeHorizSubSample;
+    sumOfPrevWidths >>= info.planeHorizSubSample[plane];
 
     // Offset is calculated by taking whole cache lines and then adding the remaining pixles and translate to bytes.
     uint32_t wholeCacheLines = sumOfPrevWidths / pixelsPerCacheLine;
     uint32_t remainingPixels = sumOfPrevWidths % pixelsPerCacheLine;
 
-    uint32_t elementsPerPixel = 1;
-    if (isQuad)
-    {
-        elementsPerPixel = elementsInQuad;
-    }
-
-    if ((remainingPixels * elementsPerPixel * bitsPerElement) % bitsPerByte != 0)
+    if ((remainingPixels * elementsPerPixel * info.bitsPerElement) % bitsPerByte != 0)
     {
         // Log error
         return 0;
     }
 
     return wholeCacheLines * cacheLineSizeInBytes +
-        (remainingPixels * elementsPerPixel * bitsPerElement) / bitsPerByte;
+        (remainingPixels * elementsPerPixel * info.bitsPerElement) / bitsPerByte;
 }
 
 uint16_t Gen2FragmentsConfigurator::alignToFormatRestrictions(uint16_t size, FormatType bufferFormat)
 {
-    if (bufferFormat == FormatType::YUV420_10_SP_P)
+    constexpr uint32_t bitsPerByte = 8;
+
+    FormatLayoutInfo info;
+    if (!GraphResolutionConfiguratorHelper::getFormatLayoutInfo(bufferFormat, info))
     {
-        uint16_t elementsPerCacheLine = 50;
-
-        uint16_t remainingPixels = size % elementsPerCacheLine;
-        uint16_t pixelsToRemove = remainingPixels % 4;
-
-        return size - pixelsToRemove;
+        return size;
     }
 
-    return size;
+    const bool isQuad = info.elementsInQuad > 0;
+
+    uint32_t pixelsPerCacheLine = info.elementsPerCacheLine;
+    uint32_t elementsPerPixel = 1;
+    if (isQuad)
+    {
+        // Each QUAD column holds 2 pixels
+        pixelsPerCacheLine = info.elementsPerCacheLine / info.elementsInQuad * 2;
+        elementsPerPixel = info.elementsInQuad;
+    }
+
+    uint32_t remainingPixels = size % pixelsPerCacheLine;
+    uint32_t pixelsToRemove = 0;
+    if (isQuad)
+    {
+        pixelsToRemove = remainingPixels % 2;
+    }
+
+    remainingPixels >>= info.planeHorizSubSample[0];
+
+    // The stripe has to start on a byte boundary inside the cache line
+    while ((remainingPixels * elementsPerPixel * info.bitsPerElement) % bitsPerByte != 0)
+    {
+        pixelsToRemove++;
+        remainingPixels--;
+    }
+
+    pixelsToRemove <<= info.planeHorizSubSample[0];
+
+    return static_cast<uint16_t>(size - pixelsToRemove);
 }
 
 StaticGraphStatus Gen2FragmentsConfigurator::configFragmentsTnrScaler(StaticGraphRunKernel* runKernel, StaticGraphFragmentDesc* kernelFragments,
@@ -1348,14 +1377,16 @@ StaticGraphStatus Gen2FragmentsConfigurator::configFragmentsTnrFeeder(StaticGrap
     {
         if (runKernel->system_api.size != ((GRA_ROUND_UP(sizeof(SystemApiRecordHeader), 4)) + (sizeof(StaticGraphKernelSystemApiIoBuffer))))
         {
-            // TODO log error
+            SG_LOG_ERROR("Kernel %u system API size %u does not match io_buffer system API",
+                runKernel->kernel_uuid, static_cast<uint32_t>(runKernel->system_api.size));
             return StaticGraphStatus::SG_ERROR;
         }
 
         auto systemApiHeader = static_cast<SystemApiRecordHeader*>(runKernel->system_api.data);
         if (systemApiHeader->systemApiUuid != GraphResolutionConfiguratorHelper::getRunKernelIoBufferSystemApiUuid())
         {
-            // TODO log error
+            SG_LOG_ERROR("System API uuid %u is not the io_buffer system API",
+                static_cast<uint32_t>(systemApiHeader->systemApiUuid));
             return StaticGraphStatus::SG_ERROR;
         }
 
@@ -1402,7 +1433,7 @@ StaticGraphStatus Gen2FragmentsConfigurator::configFragmentsSmurf(StaticGraphRun
 
     if (deviceRunKernel == nullptr || feederRunKernel == nullptr)
     {
-        // Smurf does not have a device?
+        SG_LOG_ERROR("Smurf %u has no device or feeder kernel", runKernel->kernel_uuid);
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -1428,7 +1459,8 @@ StaticGraphStatus Gen2FragmentsConfigurator::configFragmentsSmurf(StaticGraphRun
 
     if (deviceFragments == nullptr || feederFragments == nullptr)
     {
-        // Smurf does not have a device?
+        SG_LOG_ERROR("Smurf %u: device %u or feeder %u is not in the node", runKernel->kernel_uuid,
+            deviceRunKernel->kernel_uuid, feederRunKernel->kernel_uuid);
         return StaticGraphStatus::SG_ERROR;
     }
 
@@ -1458,7 +1490,8 @@ StaticGraphStatus Gen2FragmentsConfigurator::configFragmentsSmurf(StaticGraphRun
 
         if (requiredOutputStartX < actualOutputStartX)
         {
-            // We did not provide enough pixels from segmap feeder
+            SG_LOG_ERROR("Smurf %u stripe %d: feeder does not provide enough pixels (required start %u, actual start %u)",
+                runKernel->kernel_uuid, static_cast<int>(stripe), requiredOutputStartX, actualOutputStartX);
             return StaticGraphStatus::SG_ERROR;
         }
 
@@ -1646,14 +1679,16 @@ StaticGraphStatus Ipu9FragmentsConfigurator::configFragmentsTnrMcFeeder(StaticGr
     {
         if (refRunKernel->system_api.size != ((GRA_ROUND_UP(sizeof(SystemApiRecordHeader), 4)) + (sizeof(StaticGraphKernelSystemApiIoBuffer))))
         {
-            // TODO log error
+            SG_LOG_ERROR("Kernel %u system API size %u does not match io_buffer system API",
+                refRunKernel->kernel_uuid, static_cast<uint32_t>(refRunKernel->system_api.size));
             return StaticGraphStatus::SG_ERROR;
         }
 
         auto systemApiHeader = static_cast<SystemApiRecordHeader*>(refRunKernel->system_api.data);
         if (systemApiHeader->systemApiUuid != GraphResolutionConfiguratorHelper::getRunKernelIoBufferSystemApiUuid())
         {
-            // TODO log error
+            SG_LOG_ERROR("System API uuid %u is not the io_buffer system API",
+                static_cast<uint32_t>(systemApiHeader->systemApiUuid));
             return StaticGraphStatus::SG_ERROR;
         }
 
@@ -1669,3 +1704,4 @@ StaticGraphStatus Ipu9FragmentsConfigurator::configFragmentsTnrMcFeeder(StaticGr
 
 }
 #endif
+
