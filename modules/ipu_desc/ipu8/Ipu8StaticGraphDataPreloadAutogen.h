@@ -120,7 +120,7 @@ typedef struct DataRange
 static int distinctGraphsCount = 200;
 
 static GraphHashCode hashCodeLookup[] = {
-       {0, 0x375F6AED},
+       {0, 0x6D9A2501},
        {100000, 0x7CE61E2},
        {100001, 0x1CFDBC85},
        {100002, 0xBD781EC6},
