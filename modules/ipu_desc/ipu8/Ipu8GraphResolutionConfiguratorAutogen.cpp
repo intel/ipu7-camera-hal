@@ -1251,10 +1251,14 @@ StaticGraphStatus GraphResolutionConfiguratorHelper::getRunKernelUuidForResHisto
         kernelUuids.push_back(40280);  // gmv_statistics_1_1
         kernelUuids.push_back(7416);  // odr_gmv_feature_1_4
         kernelUuids.push_back(41148);  // odr_gmv_match_1_4
+        kernelUuids.push_back(51073);  // ifd_gmv_1_4
         kernelUuids.push_back(2495);  // tnr7_spatial_1_1
         kernelUuids.push_back(20119);  // tnr7_blend_1_1
         kernelUuids.push_back(65437);  // odr_tnr_scale_fp_yuv4n_1_4
         kernelUuids.push_back(23639);  // tnr7_ims_1_2
+        kernelUuids.push_back(62054);  // ifd_tnr_sp_bc_rs4nm1_1_4
+        kernelUuids.push_back(7357);  // ifd_tnr_sp_bc_yuv4nm1_1_4
+        kernelUuids.push_back(16295);  // ifd_tnr_fp_blend_yuvnm1_1_4
         kernelUuids.push_back(1502);  // tnr7_bc_1_2
     }
     else if (startUuid == 28787) // Upscaler
@@ -1349,6 +1353,42 @@ FormatType GraphResolutionConfiguratorHelper::getFormatForDrainer(uint32_t kerne
     }
 
     return FormatType::YUV420_8_SP_P;
+}
+
+bool GraphResolutionConfiguratorHelper::getFormatLayoutInfo(FormatType format, FormatLayoutInfo& info)
+{
+    info.elementsInQuad = 0;
+    info.planeHorizSubSample[0] = 0;
+    info.planeHorizSubSample[1] = 0;
+    info.planeHorizSubSample[2] = 0;
+
+    switch (format)
+    {
+        case FormatType::YUV420_8_SP_P:
+            info.bitsPerElement = 8;
+            info.elementsPerCacheLine = 64;
+            info.numberOfPlanes = 2;
+            return true;
+        case FormatType::YUV420_10_SP_MSB:
+            info.bitsPerElement = 16;
+            info.elementsPerCacheLine = 32;
+            info.numberOfPlanes = 2;
+            return true;
+        case FormatType::YUV420_10_SP_P:
+            info.bitsPerElement = 10;
+            info.elementsPerCacheLine = 50;
+            info.numberOfPlanes = 2;
+            return true;
+        case FormatType::META_8:
+            info.bitsPerElement = 8;
+            info.elementsPerCacheLine = 64;
+            info.numberOfPlanes = 1;
+            return true;
+        default:
+            break;
+    }
+
+    return false;
 }
 
 StaticGraphStatus GraphResolutionConfiguratorHelper::getSmurfRunKernelUuid(std::vector<std::tuple<uint32_t, uint32_t, uint32_t>>& kernelUuids)

@@ -51,3 +51,13 @@
 #include "StaticGraphTypesAutogen.h"
 #include "GraphResolutionConfiguratorAutogen.h"
 #endif
+
+// The log header is optional: builds that do not ship it compile without error logging
+#if defined(__has_include)
+#if __has_include("ResolutionConfiguratorLog.h")
+#include "ResolutionConfiguratorLog.h"
+#endif
+#endif
+#ifndef SG_LOG_ERROR
+#define SG_LOG_ERROR(fmt, ...) do { } while ((void)0, 0)
+#endif

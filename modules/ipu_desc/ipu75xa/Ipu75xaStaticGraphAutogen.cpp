@@ -176,15 +176,17 @@ StaticGraphStatus GraphTopology::configInnerNodes(SubGraphInnerNodeConfiguration
 InnerNodeOptionsFlags GraphTopology::GetInnerOptions(SubGraphPublicInnerNodeConfiguration* publicInnerOptions)
 {
     InnerNodeOptionsFlags res = None;
+    SubGraphPublicInnerNodeConfiguration innerOptions;
 
     if (publicInnerOptions)
     {
-        res |= noGmv & (publicInnerOptions->noGmv ? -1 : 0);
-        res |= no3A & (publicInnerOptions->no3A ? -1 : 0);
-        res |= noMp & (publicInnerOptions->noMp ? -1 : 0);
-        res |= noDp & (publicInnerOptions->noDp ? -1 : 0);
+        innerOptions = *publicInnerOptions;
     }
-
+    res |= noGmv & (innerOptions.noGmv ? -1 : 0);
+    res |= no3A & (innerOptions.no3A ? -1 : 0);
+    res |= noMp & (innerOptions.noMp ? -1 : 0);
+    res |= noDp & (innerOptions.noDp ? -1 : 0);
+    
     return res;
 }
 
