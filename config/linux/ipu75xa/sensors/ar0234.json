@@ -20,6 +20,7 @@
       {
         "name": "ar0234_acpi-1",
         "description": "ar0234 acpi GMSL sensor on DES0 Link 0/A",
+        "acpiDiscover": true,
         "vcCount": 4,
         "vcId": 0,
         "vcGroupId": 0,
@@ -29,8 +30,8 @@
             "configMode": "AUTO",
             "output": [1920, 1200],
             "videonode": [
-              { "name": "Intel IPU7 ISYS Capture 0", "videoNodeType": "VIDEO_GENERIC" },
-              { "name": "Intel IPU7 CSI2 0", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
               { "acpiName": "\\_SB_.PC00.DES0.CH00.SER0.CAM0", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
             ]
           }
@@ -246,6 +247,7 @@
       {
         "name": "ar0234_acpi-2",
         "description": "ar0234 acpi GMSL sensor on DES0 Link 1/B",
+        "acpiDiscover": true,
         "vcCount": 4,
         "vcId": 1,
         "vcGroupId": 0,
@@ -255,8 +257,8 @@
             "configMode": "AUTO",
             "output": [1920, 1200],
             "videonode": [
-              { "name": "Intel IPU7 ISYS Capture 1", "videoNodeType": "VIDEO_GENERIC" },
-              { "name": "Intel IPU7 CSI2 0", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
               { "acpiName": "\\_SB_.PC00.DES0.CH01.SER1.CAM1", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
             ]
           }
@@ -472,6 +474,7 @@
       {
         "name": "ar0234_acpi-3",
         "description": "ar0234 acpi GMSL sensor on DES0 Link 2/C",
+        "acpiDiscover": true,
         "vcCount": 4,
         "vcId": 2,
         "vcGroupId": 0,
@@ -481,8 +484,8 @@
             "configMode": "AUTO",
             "output": [1920, 1200],
             "videonode": [
-              { "name": "Intel IPU7 ISYS Capture 2", "videoNodeType": "VIDEO_GENERIC" },
-              { "name": "Intel IPU7 CSI2 0", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
               { "acpiName": "\\_SB_.PC00.DES0.CH02.SER2.CAM2", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
             ]
           }
@@ -698,6 +701,7 @@
       {
         "name": "ar0234_acpi-4",
         "description": "ar0234 acpi GMSL sensor on DES0 Link 3/D",
+        "acpiDiscover": true,
         "vcCount": 4,
         "vcId": 3,
         "vcGroupId": 0,
@@ -707,8 +711,8 @@
             "configMode": "AUTO",
             "output": [1920, 1200],
             "videonode": [
-              { "name": "Intel IPU7 ISYS Capture 3", "videoNodeType": "VIDEO_GENERIC" },
-              { "name": "Intel IPU7 CSI2 0", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
               { "acpiName": "\\_SB_.PC00.DES0.CH03.SER3.CAM3", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
             ]
           }
@@ -924,6 +928,7 @@
       {
         "name": "ar0234_acpi-5",
         "description": "ar0234 acpi GMSL sensor on DES1 Link 0/E",
+        "acpiDiscover": true,
         "vcCount": 4,
         "vcId": 0,
         "vcGroupId": 0,
@@ -933,8 +938,8 @@
             "configMode": "AUTO",
             "output": [1920, 1200],
             "videonode": [
-              { "name": "Intel IPU7 ISYS Capture 16", "videoNodeType": "VIDEO_GENERIC" },
-              { "name": "Intel IPU7 CSI2 2", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
               { "acpiName": "\\_SB_.PC00.DES1.CH00.SER0.CAM0", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
             ]
           }
@@ -1150,6 +1155,7 @@
       {
         "name": "ar0234_acpi-6",
         "description": "ar0234 acpi GMSL sensor on DES1 Link 1/F",
+        "acpiDiscover": true,
         "vcCount": 4,
         "vcId": 1,
         "vcGroupId": 0,
@@ -1159,8 +1165,8 @@
             "configMode": "AUTO",
             "output": [1920, 1200],
             "videonode": [
-              { "name": "Intel IPU7 ISYS Capture 17", "videoNodeType": "VIDEO_GENERIC" },
-              { "name": "Intel IPU7 CSI2 2", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
               { "acpiName": "\\_SB_.PC00.DES1.CH01.SER1.CAM1", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
             ]
           }
@@ -1376,6 +1382,7 @@
       {
         "name": "ar0234_acpi-7",
         "description": "ar0234 acpi GMSL sensor on DES1 Link 2/G",
+        "acpiDiscover": true,
         "vcCount": 4,
         "vcId": 2,
         "vcGroupId": 0,
@@ -1385,8 +1392,8 @@
             "configMode": "AUTO",
             "output": [1920, 1200],
             "videonode": [
-              { "name": "Intel IPU7 ISYS Capture 18", "videoNodeType": "VIDEO_GENERIC" },
-              { "name": "Intel IPU7 CSI2 2", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
               { "acpiName": "\\_SB_.PC00.DES1.CH02.SER2.CAM2", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
             ]
           }
@@ -1602,6 +1609,7 @@
       {
         "name": "ar0234_acpi-8",
         "description": "ar0234 acpi GMSL sensor on DES1 Link 3/H",
+        "acpiDiscover": true,
         "vcCount": 4,
         "vcId": 3,
         "vcGroupId": 0,
@@ -1611,8 +1619,8 @@
             "configMode": "AUTO",
             "output": [1920, 1200],
             "videonode": [
-              { "name": "Intel IPU7 ISYS Capture 19", "videoNodeType": "VIDEO_GENERIC" },
-              { "name": "Intel IPU7 CSI2 2", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
               { "acpiName": "\\_SB_.PC00.DES1.CH03.SER3.CAM3", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
             ]
           }
