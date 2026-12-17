@@ -292,7 +292,8 @@ void CameraSensorsParser::parseMediaCtlVideoNodeObject(const Json::Value& node,
         if (ele.isMember("name") && !ele["name"].asString().empty()) {
             videoNode.name = resolveI2CBusString(ele["name"].asString());
         } else if (ele.isMember("acpiName") && !ele["acpiName"].asString().empty()) {
-            videoNode.name = mMediaCtl->acpiName2EntityName(ele["acpiName"].asString());
+            videoNode.name = mMediaCtl->acpiName2EntityName(ele["acpiName"].asString(),
+                                                            ele.get("acpiEntity", "").asString());
         } else {
             continue;
         }
@@ -851,7 +852,8 @@ std::string CameraSensorsParser::resolveI2CBusString(const std::string& name) {
     pos = res.find("$CAP_N");
     if (pos != std::string::npos) {
         res.replace(pos, sizeof("$CAP_N"),
-                    std::to_string(std::atoi(mCsiPort.c_str()) * NR_OF_CSI2_SRC_PADS));
+                    std::to_string(mCapN >= 0 ? mCapN :
+                                   std::atoi(mCsiPort.c_str()) * NR_OF_CSI2_SRC_PADS));
     }
 
     return res;
@@ -876,7 +878,11 @@ void CameraSensorsParser::parseSensorSection(const Json::Value& node) {
     }
     // VIRTUAL_CHANNEL_E
     if (node.isMember("MediaCtlConfig")) {
-        resolveCsiPortAndI2CBus(node["MediaCtlConfig"]);
+        if (node.isMember("acpiDiscover") && node["acpiDiscover"].asBool()) {
+            discoverCsiPortByAcpi(node["MediaCtlConfig"]);
+        } else {
+            resolveCsiPortAndI2CBus(node["MediaCtlConfig"]);
+        }
     }
     if (node.isMember("supportedTuningConfig")) {
         parseSupportedTuningConfig(node["supportedTuningConfig"]);
@@ -1077,6 +1083,34 @@ void CameraSensorsParser::resolveCsiPortAndI2CBus(const Json::Value& mediaCtlCon
 
         LOGI("%s: I2CBus:%s <=> CSI Port:%s", __func__, mI2CBus.c_str(), mCsiPort.c_str());
     }
+}
+
+void CameraSensorsParser::discoverCsiPortByAcpi(const Json::Value& mediaCtlConfigs) {
+    std::string acpiName;
+    std::string acpiEntity;
+    for (const auto& mediaCtlConfig : mediaCtlConfigs) {
+        for (const auto& videoNode : mediaCtlConfig["videonode"]) {
+            if (videoNode["videoNodeType"].asString() == "VIDEO_PIXEL_ARRAY" &&
+                videoNode.isMember("acpiName")) {
+                acpiName = videoNode["acpiName"].asString();
+                acpiEntity = videoNode.get("acpiEntity", "").asString();
+                break;
+            }
+        }
+        if (!acpiName.empty()) break;
+    }
+
+    int linkIdx = 0;
+    int port = mMediaCtl ? mMediaCtl->getCsiPortByAcpiName(acpiName, acpiEntity, &linkIdx) : -1;
+    if (port < 0 || linkIdx >= NR_OF_CSI2_SRC_PADS) {
+        mAcpiDiscoverFailed = true;
+        return;
+    }
+
+    mCsiPort = std::to_string(port);
+    mCapN = port * NR_OF_CSI2_SRC_PADS + linkIdx;
+    LOG2("%s: %s: %s %s -> CSI2 %d, Capture %d", __func__, mCurCam->sensorName.c_str(),
+         acpiName.c_str(), acpiEntity.c_str(), port, mCapN);
 }
 
 int CameraSensorsParser::getCameraModuleNameFromEEPROM(const std::string& nvmDir,
@@ -1284,13 +1318,15 @@ bool CameraSensorsParser::run(const std::string& filename) {
     if (root.isMember("CameraSettings") && root["CameraSettings"].isMember("Sensor")) {
         for (Json::Value::ArrayIndex i = 0; i < root["CameraSettings"]["Sensor"].size(); i++) {
             mCurCam = new PlatformData::StaticCfg::CameraInfo;
+            mAcpiDiscoverFailed = false;
+            mCapN = -1;
             parseSensorSection(root["CameraSettings"]["Sensor"][i]);
             updateNVMDir();
             updateLensName();
 
-            bool isCameraAvailable = true;
+            bool isCameraAvailable = !mAcpiDiscoverFailed;
             // Check if the camera is available
-            if (!mCurCam->mSupportModuleNames.empty()) {
+            if (isCameraAvailable && !mCurCam->mSupportModuleNames.empty()) {
                 isCameraAvailable = false;
                 for (Json::Value::ArrayIndex i = 0; i < mCurCam->mSupportModuleNames.size(); i++) {
                     if (strcmp(mCurCam->mSupportModuleNames[i].c_str(),
