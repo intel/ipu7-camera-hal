@@ -628,8 +628,13 @@ MediaCtlConf* PlatformData::getMcConfByConfigMode(const StaticCfg::CameraInfo& c
 
             int outputWidth = mc.outputWidth;
             int outputHeight = mc.outputHeight;
-            int stride = CameraUtils::getStride(mc.format, mc.outputWidth);
-            bool sameStride = (stride == CameraUtils::getStride(mc.format, stream.width));
+            bool sameStride = false;
+
+            if ((outputWidth > 0) && (outputHeight > 0) && (mc.format != -1)) {
+                int stride = CameraUtils::getStride(mc.format, mc.outputWidth);
+                sameStride = (CameraUtils::getStride(mc.format, mc.outputWidth) ==
+                              CameraUtils::getStride(mc.format, stream.width));
+            }
             /*
              * outputWidth and outputHeight is 0 means the ISYS output size
              * is dynamic, we don't need to check if it matches with stream config.
