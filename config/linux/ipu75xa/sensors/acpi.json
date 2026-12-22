@@ -107,6 +107,17 @@
               }
             ]
           },
+          {
+            "id":  5 ,
+            "configMode": "AUTO",
+            "output": [1920, 1200],
+            "format": "V4L2_PIX_FMT_SGRBG10",
+            "videonode": [
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "acpiName": "\\_SB_.PC00.DES0.CH00.SER0.CAM0", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
+            ]
+          },
         ],
         "StaticMetadata": {
           "supportedStreamConfig": [
@@ -124,12 +135,15 @@
             },
             {
               "format": "V4L2_PIX_FMT_UYVY", "size": [1280, 720], "field": 0, "mcId": 4
+            },
+            {
+              "format": "V4L2_PIX_FMT_SGRBG10", "size": [1920, 1200], "field": 0, "mcId": 5
             }
           ]
         },
 
-        "supportedISysSizes": [[1280, 720], [1280, 960], [1920, 1080], [1920, 1440], [1920, 1536]],
-        "supportedISysFormat": ["V4L2_PIX_FMT_UYVY"],
+        "supportedISysSizes": [[1280, 720], [1280, 960], [1920, 1080], [1920, 1200], [1920, 1440], [1920, 1536]],
+        "supportedISysFormat": ["V4L2_PIX_FMT_UYVY", "V4L2_PIX_FMT_SGRBG10"],
         "enableAIQ": false,
         "usePSysProcessor": false
       },
@@ -223,6 +237,17 @@
               }
             ]
           },
+          {
+            "id":  5 ,
+            "configMode": "AUTO",
+            "output": [1920, 1200],
+            "format": "V4L2_PIX_FMT_SGRBG10",
+            "videonode": [
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "acpiName": "\\_SB_.PC00.DES0.CH01.SER1.CAM1", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
+            ]
+          },
         ],
         "StaticMetadata": {
           "supportedStreamConfig": [
@@ -240,12 +265,15 @@
             },
             {
               "format": "V4L2_PIX_FMT_UYVY", "size": [1280, 720], "field": 0, "mcId": 4
+            },
+            {
+              "format": "V4L2_PIX_FMT_SGRBG10", "size": [1920, 1200], "field": 0, "mcId": 5
             }
           ]
         },
 
-        "supportedISysSizes": [[1280, 720], [1280, 960], [1920, 1080], [1920, 1440], [1920, 1536]],
-        "supportedISysFormat": ["V4L2_PIX_FMT_UYVY"],
+        "supportedISysSizes": [[1280, 720], [1280, 960], [1920, 1080], [1920, 1200], [1920, 1440], [1920, 1536]],
+        "supportedISysFormat": ["V4L2_PIX_FMT_UYVY", "V4L2_PIX_FMT_SGRBG10"],
         "enableAIQ": false,
         "usePSysProcessor": false
       },
@@ -327,6 +355,17 @@
               { "acpiName": "\\_SB_.PC00.DES0.CH02.SER2.CAM2", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
             ]
           },
+          {
+            "id":  5 ,
+            "configMode": "AUTO",
+            "output": [1920, 1200],
+            "format": "V4L2_PIX_FMT_SGRBG10",
+            "videonode": [
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "acpiName": "\\_SB_.PC00.DES0.CH02.SER2.CAM2", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
+            ]
+          },
         ],
         "StaticMetadata": {
           "supportedStreamConfig": [
@@ -344,12 +383,15 @@
             },
             {
               "format": "V4L2_PIX_FMT_UYVY", "size": [1280, 720], "field": 0, "mcId": 4
+            },
+            {
+              "format": "V4L2_PIX_FMT_SGRBG10", "size": [1920, 1200], "field": 0, "mcId": 5
             }
           ]
         },
 
-        "supportedISysSizes": [[1280, 720], [1280, 960], [1920, 1080], [1920, 1440], [1920, 1536]],
-        "supportedISysFormat": ["V4L2_PIX_FMT_UYVY"],
+        "supportedISysSizes": [[1280, 720], [1280, 960], [1920, 1080], [1920, 1200], [1920, 1440], [1920, 1536]],
+        "supportedISysFormat": ["V4L2_PIX_FMT_UYVY", "V4L2_PIX_FMT_SGRBG10"],
         "enableAIQ": false,
         "usePSysProcessor": false
       },
@@ -431,6 +473,17 @@
               { "acpiName": "\\_SB_.PC00.DES0.CH03.SER3.CAM3", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
             ]
           },
+          {
+            "id":  5 ,
+            "configMode": "AUTO",
+            "output": [1920, 1200],
+            "format": "V4L2_PIX_FMT_SGRBG10",
+            "videonode": [
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "acpiName": "\\_SB_.PC00.DES0.CH03.SER3.CAM3", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
+            ]
+          },
         ],
         "StaticMetadata": {
           "supportedStreamConfig": [
@@ -448,12 +501,15 @@
             },
             {
               "format": "V4L2_PIX_FMT_UYVY", "size": [1280, 720], "field": 0, "mcId": 4
+            },
+            {
+              "format": "V4L2_PIX_FMT_SGRBG10", "size": [1920, 1200], "field": 0, "mcId": 5
             }
           ]
         },
 
-        "supportedISysSizes": [[1280, 720], [1280, 960], [1920, 1080], [1920, 1440], [1920, 1536]],
-        "supportedISysFormat": ["V4L2_PIX_FMT_UYVY"],
+        "supportedISysSizes": [[1280, 720], [1280, 960], [1920, 1080], [1920, 1200], [1920, 1440], [1920, 1536]],
+        "supportedISysFormat": ["V4L2_PIX_FMT_UYVY", "V4L2_PIX_FMT_SGRBG10"],
         "enableAIQ": false,
         "usePSysProcessor": false
       },
@@ -535,6 +591,17 @@
               { "acpiName": "\\_SB_.PC00.DES1.CH00.SER0.CAM0", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
             ]
           },
+          {
+            "id":  5 ,
+            "configMode": "AUTO",
+            "output": [1920, 1200],
+            "format": "V4L2_PIX_FMT_SGRBG10",
+            "videonode": [
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "acpiName": "\\_SB_.PC00.DES1.CH00.SER0.CAM0", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
+            ]
+          },
         ],
         "StaticMetadata": {
           "supportedStreamConfig": [
@@ -552,12 +619,15 @@
             },
             {
               "format": "V4L2_PIX_FMT_UYVY", "size": [1280, 720], "field": 0, "mcId": 4
+            },
+            {
+              "format": "V4L2_PIX_FMT_SGRBG10", "size": [1920, 1200], "field": 0, "mcId": 5
             }
           ]
         },
 
-        "supportedISysSizes": [[1280, 720], [1280, 960], [1920, 1080], [1920, 1440], [1920, 1536]],
-        "supportedISysFormat": ["V4L2_PIX_FMT_UYVY"],
+        "supportedISysSizes": [[1280, 720], [1280, 960], [1920, 1080], [1920, 1200], [1920, 1440], [1920, 1536]],
+        "supportedISysFormat": ["V4L2_PIX_FMT_UYVY", "V4L2_PIX_FMT_SGRBG10"],
         "enableAIQ": false,
         "usePSysProcessor": false
       },
@@ -639,6 +709,17 @@
               { "acpiName": "\\_SB_.PC00.DES1.CH01.SER1.CAM1", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
             ]
           },
+          {
+            "id":  5 ,
+            "configMode": "AUTO",
+            "output": [1920, 1200],
+            "format": "V4L2_PIX_FMT_SGRBG10",
+            "videonode": [
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "acpiName": "\\_SB_.PC00.DES1.CH01.SER1.CAM1", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
+            ]
+          },
         ],
         "StaticMetadata": {
           "supportedStreamConfig": [
@@ -656,12 +737,15 @@
             },
             {
               "format": "V4L2_PIX_FMT_UYVY", "size": [1280, 720], "field": 0, "mcId": 4
+            },
+            {
+              "format": "V4L2_PIX_FMT_SGRBG10", "size": [1920, 1200], "field": 0, "mcId": 5
             }
           ]
         },
 
-        "supportedISysSizes": [[1280, 720], [1280, 960], [1920, 1080], [1920, 1440], [1920, 1536]],
-        "supportedISysFormat": ["V4L2_PIX_FMT_UYVY"],
+        "supportedISysSizes": [[1280, 720], [1280, 960], [1920, 1080], [1920, 1200], [1920, 1440], [1920, 1536]],
+        "supportedISysFormat": ["V4L2_PIX_FMT_UYVY", "V4L2_PIX_FMT_SGRBG10"],
         "enableAIQ": false,
         "usePSysProcessor": false
       },
@@ -743,6 +827,17 @@
               { "acpiName": "\\_SB_.PC00.DES1.CH02.SER2.CAM2", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
             ]
           },
+          {
+            "id":  5 ,
+            "configMode": "AUTO",
+            "output": [1920, 1200],
+            "format": "V4L2_PIX_FMT_SGRBG10",
+            "videonode": [
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "acpiName": "\\_SB_.PC00.DES1.CH02.SER2.CAM2", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
+            ]
+          },
         ],
         "StaticMetadata": {
           "supportedStreamConfig": [
@@ -760,12 +855,15 @@
             },
             {
               "format": "V4L2_PIX_FMT_UYVY", "size": [1280, 720], "field": 0, "mcId": 4
+            },
+            {
+              "format": "V4L2_PIX_FMT_SGRBG10", "size": [1920, 1200], "field": 0, "mcId": 5
             }
           ]
         },
 
-        "supportedISysSizes": [[1280, 720], [1280, 960], [1920, 1080], [1920, 1440], [1920, 1536]],
-        "supportedISysFormat": ["V4L2_PIX_FMT_UYVY"],
+        "supportedISysSizes": [[1280, 720], [1280, 960], [1920, 1080], [1920, 1200], [1920, 1440], [1920, 1536]],
+        "supportedISysFormat": ["V4L2_PIX_FMT_UYVY", "V4L2_PIX_FMT_SGRBG10"],
         "enableAIQ": false,
         "usePSysProcessor": false
       },
@@ -847,6 +945,17 @@
               { "acpiName": "\\_SB_.PC00.DES1.CH03.SER3.CAM3", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
             ]
           },
+          {
+            "id":  5 ,
+            "configMode": "AUTO",
+            "output": [1920, 1200],
+            "format": "V4L2_PIX_FMT_SGRBG10",
+            "videonode": [
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "acpiName": "\\_SB_.PC00.DES1.CH03.SER3.CAM3", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
+            ]
+          },
         ],
         "StaticMetadata": {
           "supportedStreamConfig": [
@@ -864,12 +973,15 @@
             },
             {
               "format": "V4L2_PIX_FMT_UYVY", "size": [1280, 720], "field": 0, "mcId": 4
+            },
+            {
+              "format": "V4L2_PIX_FMT_SGRBG10", "size": [1920, 1200], "field": 0, "mcId": 5
             }
           ]
         },
 
-        "supportedISysSizes": [[1280, 720], [1280, 960], [1920, 1080], [1920, 1440], [1920, 1536]],
-        "supportedISysFormat": ["V4L2_PIX_FMT_UYVY"],
+        "supportedISysSizes": [[1280, 720], [1280, 960], [1920, 1080], [1920, 1200], [1920, 1440], [1920, 1536]],
+        "supportedISysFormat": ["V4L2_PIX_FMT_UYVY", "V4L2_PIX_FMT_SGRBG10"],
         "enableAIQ": false,
         "usePSysProcessor": false
       },
@@ -933,6 +1045,50 @@
               { "acpiName": "\\_SB_.PC00.CAM0", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
             ]
           },
+          {
+            "id":  5 ,
+            "configMode": "AUTO",
+            "output": [1920, 1200],
+            "format": "V4L2_PIX_FMT_SGRBG10",
+            "videonode": [
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "acpiName": "\\_SB_.PC00.CAM0", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
+            ]
+          },
+          {
+            "id":  6 ,
+            "configMode": "AUTO",
+            "output": [4208, 3120],
+            "format": "V4L2_PIX_FMT_SGRBG10",
+            "videonode": [
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "acpiName": "\\_SB_.PC00.CAM0", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
+            ]
+          },
+          {
+            "id":  7 ,
+            "configMode": "AUTO",
+            "output": [2104, 1560],
+            "format": "V4L2_PIX_FMT_SGRBG10",
+            "videonode": [
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "acpiName": "\\_SB_.PC00.CAM0", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
+            ]
+          },
+          {
+            "id":  8 ,
+            "configMode": "AUTO",
+            "output": [1364, 768],
+            "format": "V4L2_PIX_FMT_SGRBG10",
+            "videonode": [
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "acpiName": "\\_SB_.PC00.CAM0", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
+            ]
+          },
         ],
         "StaticMetadata": {
           "supportedStreamConfig": [
@@ -950,12 +1106,24 @@
             },
             {
               "format": "V4L2_PIX_FMT_UYVY", "size": [1280, 720], "field": 0, "mcId": 4
+            },
+            {
+              "format": "V4L2_PIX_FMT_SGRBG10", "size": [1920, 1200], "field": 0, "mcId": 5
+            },
+            {
+              "format": "V4L2_PIX_FMT_SGRBG10", "size": [4208, 3120], "field": 0, "mcId": 6
+            },
+            {
+              "format": "V4L2_PIX_FMT_SGRBG10", "size": [2104, 1560], "field": 0, "mcId": 7
+            },
+            {
+              "format": "V4L2_PIX_FMT_SGRBG10", "size": [1364, 768], "field": 0, "mcId": 8
             }
           ]
         },
 
-        "supportedISysSizes": [[1280, 720], [1280, 960], [1920, 1080], [1920, 1440], [1920, 1536]],
-        "supportedISysFormat": ["V4L2_PIX_FMT_UYVY"],
+        "supportedISysSizes": [[1280, 720], [1280, 960], [1364, 768], [1920, 1080], [1920, 1200], [1920, 1440], [1920, 1536], [2104, 1560], [4208, 3120]],
+        "supportedISysFormat": ["V4L2_PIX_FMT_UYVY", "V4L2_PIX_FMT_SGRBG10"],
         "enableAIQ": false,
         "usePSysProcessor": false
       },
@@ -1019,6 +1187,50 @@
               { "acpiName": "\\_SB_.PC00.CAM1", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
             ]
           },
+          {
+            "id":  5 ,
+            "configMode": "AUTO",
+            "output": [1920, 1200],
+            "format": "V4L2_PIX_FMT_SGRBG10",
+            "videonode": [
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "acpiName": "\\_SB_.PC00.CAM1", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
+            ]
+          },
+          {
+            "id":  6 ,
+            "configMode": "AUTO",
+            "output": [4208, 3120],
+            "format": "V4L2_PIX_FMT_SGRBG10",
+            "videonode": [
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "acpiName": "\\_SB_.PC00.CAM1", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
+            ]
+          },
+          {
+            "id":  7 ,
+            "configMode": "AUTO",
+            "output": [2104, 1560],
+            "format": "V4L2_PIX_FMT_SGRBG10",
+            "videonode": [
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "acpiName": "\\_SB_.PC00.CAM1", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
+            ]
+          },
+          {
+            "id":  8 ,
+            "configMode": "AUTO",
+            "output": [1364, 768],
+            "format": "V4L2_PIX_FMT_SGRBG10",
+            "videonode": [
+              { "name": "Intel IPU7 ISYS Capture $CAP_N", "videoNodeType": "VIDEO_GENERIC" },
+              { "name": "Intel IPU7 CSI2 $CSI_PORT", "videoNodeType": "VIDEO_ISYS_RECEIVER" },
+              { "acpiName": "\\_SB_.PC00.CAM1", "videoNodeType": "VIDEO_PIXEL_ARRAY" }
+            ]
+          },
         ],
         "StaticMetadata": {
           "supportedStreamConfig": [
@@ -1036,12 +1248,24 @@
             },
             {
               "format": "V4L2_PIX_FMT_UYVY", "size": [1280, 720], "field": 0, "mcId": 4
+            },
+            {
+              "format": "V4L2_PIX_FMT_SGRBG10", "size": [1920, 1200], "field": 0, "mcId": 5
+            },
+            {
+              "format": "V4L2_PIX_FMT_SGRBG10", "size": [4208, 3120], "field": 0, "mcId": 6
+            },
+            {
+              "format": "V4L2_PIX_FMT_SGRBG10", "size": [2104, 1560], "field": 0, "mcId": 7
+            },
+            {
+              "format": "V4L2_PIX_FMT_SGRBG10", "size": [1364, 768], "field": 0, "mcId": 8
             }
           ]
         },
 
-        "supportedISysSizes": [[1280, 720], [1280, 960], [1920, 1080], [1920, 1440], [1920, 1536]],
-        "supportedISysFormat": ["V4L2_PIX_FMT_UYVY"],
+        "supportedISysSizes": [[1280, 720], [1280, 960], [1364, 768], [1920, 1080], [1920, 1200], [1920, 1440], [1920, 1536], [2104, 1560], [4208, 3120]],
+        "supportedISysFormat": ["V4L2_PIX_FMT_UYVY", "V4L2_PIX_FMT_SGRBG10"],
         "enableAIQ": false,
         "usePSysProcessor": false
       },
