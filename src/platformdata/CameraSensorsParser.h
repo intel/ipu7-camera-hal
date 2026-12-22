@@ -70,6 +70,8 @@ class CameraSensorsParser : public JsonParserBase {
     PlatformData::StaticCfg::CameraInfo* mCurCam = nullptr;
     std::string mI2CBus;
     std::string mCsiPort;
+    int mCapN = -1;
+    bool mAcpiDiscoverFailed = false;
     std::vector<NvmDeviceInfo> mNVMDeviceInfo;
 
     std::string resolveI2CBusString(const std::string& name);
@@ -114,6 +116,7 @@ class CameraSensorsParser : public JsonParserBase {
     void parseSupportedISysFormat(const Json::Value& node);
     void parseSupportedPSysFormat(const Json::Value& node);
     void resolveCsiPortAndI2CBus(const Json::Value& mediaCtlConfigs);
+    void discoverCsiPortByAcpi(const Json::Value& mediaCtlConfigs);
     void parseSupportedISysSizes(const Json::Value& node);
 };
 

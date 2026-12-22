@@ -45,6 +45,8 @@ class SofSource : public EventSource {
 
     int mCameraId;
     V4L2Subdevice* mIsysReceiverSubDev;
+    // Own fd on the capture node; events are per file handle.
+    V4L2VideoNode* mCaptureNode;
     bool mExitPending;
     bool mSofDisabled;
 };
